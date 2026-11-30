@@ -44,6 +44,25 @@ defmodule IntlTest do
     end
   end
 
+  describe "supported_locales_of/1" do
+    test "excludes the root and locales that do not validate, without raising" do
+      assert {:ok, []} = Intl.supported_locales_of(["und", "root", "xx", "", nil, 42])
+    end
+
+    test "excludes locales only the default locale would serve" do
+      configured = Localize.supported_locales()
+
+      on_exit(fn ->
+        Localize.put_supported_locales(configured)
+      end)
+
+      :ok = Localize.put_supported_locales([:en, :fr])
+
+      assert {:ok, ["fr-CA", "en-AU"]} =
+               Intl.supported_locales_of(["de-ID", "fr-CA", "ban", "en-AU", "pt-BR"])
+    end
+  end
+
   describe "supported_values_of/1" do
     test "unknown key returns an error" do
       assert {:error, %ArgumentError{}} = Intl.supported_values_of(:nonsense)

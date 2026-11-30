@@ -112,8 +112,14 @@ defmodule Intl.DateTimeFormat do
   * `:time_zone` is a time zone identifier string (for example,
     `"America/New_York"`).
 
-  * `:calendar` is a calendar type atom (for example,
-    `:gregorian`).
+  * `:calendar` is the calendar module to format in, such as
+    `Calendrical.Hebrew`. The value is converted to it first, with
+    `Date.convert/2` or the `NaiveDateTime`, `DateTime` or `Time`
+    equivalent. A CLDR calendar type such as `:hebrew` is not a
+    calendar module and is an error. A map holds no complete date
+    to convert, so it is formatted only in its own calendar (its
+    `:calendar` field, or `Calendar.ISO`). Omitted, the value is
+    formatted in its own calendar.
 
   ### Returns
 
@@ -142,13 +148,15 @@ defmodule Intl.DateTimeFormat do
   @spec format(Date.t() | Time.t() | DateTime.t() | NaiveDateTime.t() | map(), Keyword.t()) ::
           {:ok, String.t()} | {:error, term()}
   def format(value, options \\ []) do
-    localize_options = translate_options(options)
+    with {:ok, value, options} <- to_calendar(value, options) do
+      localize_options = translate_options(options)
 
-    cond do
-      datetime?(value) -> Localize.DateTime.to_string(value, localize_options)
-      date?(value) -> Localize.Date.to_string(value, localize_options)
-      time?(value) -> Localize.Time.to_string(value, localize_options)
-      true -> {:error, ArgumentError.exception("Unsupported value type: #{inspect(value)}")}
+      cond do
+        datetime?(value) -> Localize.DateTime.to_string(value, localize_options)
+        date?(value) -> Localize.Date.to_string(value, localize_options)
+        time?(value) -> Localize.Time.to_string(value, localize_options)
+        true -> {:error, ArgumentError.exception("Unsupported value type: #{inspect(value)}")}
+      end
     end
   end
 
@@ -225,13 +233,15 @@ defmodule Intl.DateTimeFormat do
         ) ::
           {:ok, [%{type: atom(), value: String.t()}]} | {:error, term()}
   def format_to_parts(value, options \\ []) do
-    localize_options = translate_options(options)
+    with {:ok, value, options} <- to_calendar(value, options) do
+      localize_options = translate_options(options)
 
-    cond do
-      datetime?(value) -> Localize.DateTime.to_parts(value, localize_options)
-      date?(value) -> Localize.Date.to_parts(value, localize_options)
-      time?(value) -> Localize.Time.to_parts(value, localize_options)
-      true -> {:error, ArgumentError.exception("Unsupported value type: #{inspect(value)}")}
+      cond do
+        datetime?(value) -> Localize.DateTime.to_parts(value, localize_options)
+        date?(value) -> Localize.Date.to_parts(value, localize_options)
+        time?(value) -> Localize.Time.to_parts(value, localize_options)
+        true -> {:error, ArgumentError.exception("Unsupported value type: #{inspect(value)}")}
+      end
     end
   end
 
@@ -296,8 +306,10 @@ defmodule Intl.DateTimeFormat do
   @spec format_range(map(), map(), Keyword.t()) ::
           {:ok, String.t()} | {:error, term()}
   def format_range(from, to, options \\ []) do
-    localize_options = translate_options(options)
-    Localize.Interval.to_string(from, to, localize_options)
+    with {:ok, from, to, options} <- range_to_calendar(from, to, options) do
+      localize_options = translate_options(options)
+      Localize.Interval.to_string(from, to, localize_options)
+    end
   end
 
   @doc """
@@ -342,8 +354,10 @@ defmodule Intl.DateTimeFormat do
   @spec format_range_to_parts(map(), map(), Keyword.t()) ::
           {:ok, [%{type: atom(), value: String.t(), source: atom()}]} | {:error, term()}
   def format_range_to_parts(from, to, options \\ []) do
-    localize_options = translate_options(options)
-    Localize.Interval.to_parts(from, to, localize_options)
+    with {:ok, from, to, options} <- range_to_calendar(from, to, options) do
+      localize_options = translate_options(options)
+      Localize.Interval.to_parts(from, to, localize_options)
+    end
   end
 
   @doc """
@@ -522,6 +536,81 @@ defmodule Intl.DateTimeFormat do
 
   defp has_component_options?(options) do
     Enum.any?(@skeleton_order, &Keyword.has_key?(options, &1))
+  end
+
+  # The `:calendar` option is the calendar module to format in. The
+  # value is converted to it, and the option is not passed on.
+  defp to_calendar(value, options) do
+    case Keyword.pop(options, :calendar) do
+      {nil, options} -> {:ok, value, options}
+      {calendar, options} -> convert_to_calendar(value, calendar, options)
+    end
+  end
+
+  defp convert_to_calendar(value, calendar, options) do
+    with :ok <- Localize.Calendar.validate_calendar(calendar),
+         {:ok, converted} <- convert(value, calendar) do
+      {:ok, converted, options}
+    end
+  end
+
+  defp range_to_calendar(from, to, options) do
+    with {:ok, from, range_options} <- to_calendar(from, options),
+         {:ok, to, _options} <- to_calendar(to, options) do
+      {:ok, from, to, range_options}
+    end
+  end
+
+  defp convert(%Date{} = date, calendar) do
+    date
+    |> Date.convert(calendar)
+    |> converted(date, calendar)
+  end
+
+  defp convert(%NaiveDateTime{} = datetime, calendar) do
+    datetime
+    |> NaiveDateTime.convert(calendar)
+    |> converted(datetime, calendar)
+  end
+
+  defp convert(%DateTime{} = datetime, calendar) do
+    datetime
+    |> DateTime.convert(calendar)
+    |> converted(datetime, calendar)
+  end
+
+  defp convert(%Time{} = time, calendar) do
+    time
+    |> Time.convert(calendar)
+    |> converted(time, calendar)
+  end
+
+  # A map holds no complete date to convert, so it is formatted only
+  # when it is already in the calendar asked for.
+  defp convert(%{} = value, calendar) do
+    if Map.get(value, :calendar, Calendar.ISO) == calendar do
+      {:ok, value}
+    else
+      {:error, conversion_error(value, calendar)}
+    end
+  end
+
+  defp convert(value, _calendar) do
+    {:ok, value}
+  end
+
+  defp converted({:ok, converted}, _value, _calendar) do
+    {:ok, converted}
+  end
+
+  defp converted({:error, _reason}, value, calendar) do
+    {:error, conversion_error(value, calendar)}
+  end
+
+  defp conversion_error(value, calendar) do
+    ArgumentError.exception(
+      "Cannot convert #{inspect(value)} to the calendar #{inspect(calendar)}"
+    )
   end
 
   defp datetime?(%DateTime{}), do: true

@@ -69,19 +69,25 @@ defmodule Intl do
   end
 
   def get_canonical_locales(locales) when is_list(locales) do
-    results =
-      Enum.reduce_while(locales, [], fn locale, accumulator ->
-        with {:ok, tag} <- Localize.LanguageTag.parse(locale),
-             {:ok, canonical} <- Localize.LanguageTag.canonicalize(tag) do
-          {:cont, [Localize.LanguageTag.to_string(canonical) | accumulator]}
-        else
-          {:error, _} = error -> {:halt, error}
-        end
-      end)
+    results = Enum.reduce_while(locales, [], &accumulate_canonical_locale/2)
 
     case results do
-      {:error, _} = error -> error
+      {:error, _reason} = error -> error
       list when is_list(list) -> {:ok, Enum.reverse(list)}
+    end
+  end
+
+  defp accumulate_canonical_locale(locale, accumulator) do
+    case canonical_locale(locale) do
+      {:ok, canonical} -> {:cont, [canonical | accumulator]}
+      {:error, _reason} = error -> {:halt, error}
+    end
+  end
+
+  defp canonical_locale(locale) do
+    with {:ok, tag} <- Localize.LanguageTag.parse(locale),
+         {:ok, canonical} <- Localize.LanguageTag.canonicalize(tag) do
+      {:ok, Localize.LanguageTag.to_string(canonical)}
     end
   end
 
@@ -121,11 +127,13 @@ defmodule Intl do
   formatting modules share the same CLDR locale data, so a single
   top-level function replaces the per-constructor JS methods.
 
-  A locale is supported when it resolves to CLDR locale data other
-  than the root locale. Requested locales keep their extensions and
-  order: `"de-ID"` is supported (falling back to `de` data) while
-  `"ban"` (Balinese, no CLDR data) is not. Locales that fail to
-  parse are excluded rather than raising, unlike JS.
+  A locale is supported when one of Localize's supported locales,
+  other than the root, is within
+  `Localize.LanguageTag.default_distance/0` of it, so it is served
+  without falling back to the default locale. Requested locales keep
+  their extensions and order: `"de-ID"` is supported (served by
+  `de`) while `"ban"` (Balinese, no CLDR data) is not. Locales that
+  fail to parse are excluded rather than raising, unlike JS.
 
   ### Arguments
 
@@ -152,15 +160,21 @@ defmodule Intl do
   end
 
   def supported_locales_of(locales) when is_list(locales) do
-    supported =
-      Enum.filter(locales, fn locale ->
-        case Localize.validate_locale(locale) do
-          {:ok, language_tag} -> language_tag.cldr_locale_id != :und
-          {:error, _reason} -> false
-        end
-      end)
+    supported = Enum.filter(locales, &supported_locale?/1)
 
     {:ok, supported}
+  end
+
+  # Given a distance, `best_match/3` never falls back to the default
+  # locale, so a locale only the default would serve is no match.
+  defp supported_locale?(locale) do
+    supported = Localize.supported_locales()
+    distance = Localize.LanguageTag.default_distance()
+
+    case Localize.LanguageTag.best_match(locale, supported, distance) do
+      {:ok, matched_locale_id, _score} -> not Localize.LanguageTag.root_locale?(matched_locale_id)
+      {:error, _reason} -> false
+    end
   end
 
   @doc """

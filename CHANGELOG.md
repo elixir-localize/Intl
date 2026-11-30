@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - Unreleased
+
+### Changed
+
+* Requires `localize ~> 1.12`.
+
+### Fixed
+
+* `Intl.supported_locales_of/1` no longer raises `KeyError` on Localize 1.12, which removes `LanguageTag.cldr_locale_id`.
+
+* `Intl.supported_locales_of/1` matches within `Localize.LanguageTag.default_distance/0`, so under a restricted `:supported_locales` a locale only the default locale would serve is not supported.
+
+* `Intl.DateTimeFormat`'s `:calendar` option is a calendar module, such as `Calendrical.Hebrew`, that the value is converted to before formatting; a CLDR calendar type is an error. It was documented as a type and ignored.
+
 ## [1.1.0] - 2026-10-24
 
 ### Changed

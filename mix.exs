@@ -106,10 +106,17 @@ defmodule Intl.MixProject do
 
   defp deps do
     [
-      # 1.4 returns an error for a list `Intl.Collator.sort/2` cannot sort,
-      # where 1.3 raised.
-      {:localize, "~> 1.4"},
-      {:unicode_string, "~> 2.3", optional: true},
+      # 1.12 renames `cldr_locale_id` to `matched_locale_id`.
+      # TODO: path dependency until localize 1.12.0 is on hex; must be
+      # `{:localize, "~> 1.12"}` before any commit.
+      {:localize, path: "../localize", override: true},
+      # TODO: path dependency until unicode_string 2.4.3 (localize ~> 1.12)
+      # is on hex; must be `{:unicode_string, "~> 2.4", optional: true}`.
+      {:unicode_string, path: "../../unicode/unicode_string", optional: true},
+      # Non-ISO calendars for the `Intl.DateTimeFormat` `:calendar` tests.
+      # TODO: path dependency until calendrical 2.6.0 is on hex; must be
+      # `{:calendrical, "~> 2.6", only: :test}`.
+      {:calendrical, path: "../calendrical", only: :test},
       {:ex_doc, "~> 0.34", only: [:dev, :release], runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false}

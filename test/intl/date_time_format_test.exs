@@ -205,4 +205,82 @@ defmodule Intl.DateTimeFormatTest do
                )
     end
   end
+
+  describe ":calendar option" do
+    alias Intl.DateTimeFormat
+
+    test "formats a date in the calendar module given" do
+      assert {:ok, "Monday, 16 Tamuz 5777"} =
+               DateTimeFormat.format(~D[2017-07-10],
+                 locale: :en,
+                 date_style: :full,
+                 calendar: Calendrical.Hebrew
+               )
+    end
+
+    test "converts a NaiveDateTime, a DateTime and a Time" do
+      assert {:ok, "Jul 10, 2560 BE, 2:30\u202FPM"} =
+               DateTimeFormat.format(~N[2017-07-10 14:30:00],
+                 locale: :en,
+                 date_style: :medium,
+                 time_style: :short,
+                 calendar: Calendrical.Buddhist
+               )
+
+      datetime = DateTime.from_naive!(~N[2017-07-10 14:30:00], "Etc/UTC")
+
+      assert {:ok, "July 10, 29 Heisei at 2:30:00\u202FPM UTC"} =
+               DateTimeFormat.format(datetime,
+                 locale: :en,
+                 date_style: :long,
+                 calendar: Calendrical.Japanese
+               )
+
+      assert {:ok, "2:30\u202FPM"} =
+               DateTimeFormat.format(~T[14:30:00],
+                 locale: :en,
+                 time_style: :short,
+                 calendar: Calendrical.Hebrew
+               )
+    end
+
+    test "applies to parts and ranges" do
+      assert {:ok, [%{type: :day, value: "16"} | _rest]} =
+               DateTimeFormat.format_to_parts(~D[2017-07-10],
+                 locale: :en,
+                 date_style: :short,
+                 calendar: Calendrical.Hebrew
+               )
+
+      assert {:ok, "16\u2009–\u200921 Tamuz 5777"} =
+               DateTimeFormat.format_range(~D[2017-07-10], ~D[2017-07-15],
+                 locale: :en,
+                 calendar: Calendrical.Hebrew
+               )
+
+      assert {:ok, parts} =
+               DateTimeFormat.format_range_to_parts(~D[2017-07-10], ~D[2017-07-15],
+                 locale: :en,
+                 calendar: Calendrical.Buddhist
+               )
+
+      assert %{type: :era, value: "BE"} = List.last(parts)
+    end
+
+    test "Calendar.ISO leaves an ISO value as it is" do
+      assert {:ok, "Jul 10, 2017"} =
+               DateTimeFormat.format(~D[2017-07-10], locale: :en, calendar: Calendar.ISO)
+    end
+
+    test "a map is formatted only in its own calendar" do
+      assert {:ok, "Jul 2017"} =
+               DateTimeFormat.format(%{year: 2017, month: 7}, locale: :en, calendar: Calendar.ISO)
+
+      assert {:error, %ArgumentError{}} =
+               DateTimeFormat.format(%{year: 2017, month: 7},
+                 locale: :en,
+                 calendar: Calendrical.Hebrew
+               )
+    end
+  end
 end
