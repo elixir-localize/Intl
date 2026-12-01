@@ -27,7 +27,7 @@ defmodule Intl.DocExamplesTest do
                      |> File.exists?()
                    end)
 
-  if @missing_locales == [] do
+  if Enum.empty?(@missing_locales) do
     doctest_file("README.md")
     doctest_file("guides/getting_started.md")
   else

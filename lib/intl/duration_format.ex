@@ -16,6 +16,8 @@ defmodule Intl.DurationFormat do
 
   """
 
+  import Intl.Helpers, only: [is_keyword_list: 1]
+
   @duration_keys [:year, :month, :day, :hour, :minute, :second, :microsecond]
 
   # JS per-unit option names mapped to the singular Localize unit
@@ -88,13 +90,23 @@ defmodule Intl.DurationFormat do
           {:ok, String.t()} | {:error, term()}
   def format(duration_or_map, options \\ [])
 
-  def format(%Localize.Duration{} = duration, options) do
+  def format(%Localize.Duration{} = duration, options) when is_keyword_list(options) do
     Localize.Duration.to_string(duration, translate_options(options))
   end
 
-  def format(map, options) when is_map(map) do
-    duration = to_duration_struct(map)
-    Localize.Duration.to_string(duration, translate_options(options))
+  def format(map, options) when is_map(map) and is_keyword_list(options) do
+    with {:ok, duration} <- to_duration_struct(map) do
+      Localize.Duration.to_string(duration, translate_options(options))
+    end
+  end
+
+  def format(duration, options) when is_keyword_list(options) do
+    {:error,
+     Intl.Helpers.invalid_value(duration, "a Localize.Duration or a map of duration fields")}
+  end
+
+  def format(_duration, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
   end
 
   @doc """
@@ -113,6 +125,10 @@ defmodule Intl.DurationFormat do
   * `options` is a keyword list of options. Accepts the same
     options as `format/2`, including the per-unit style and
     display options.
+
+  ### Options
+
+  * The same options as `format/2`.
 
   ### Returns
 
@@ -140,13 +156,23 @@ defmodule Intl.DurationFormat do
           {:ok, [%{type: atom(), value: String.t()}]} | {:error, term()}
   def format_to_parts(duration_or_map, options \\ [])
 
-  def format_to_parts(%Localize.Duration{} = duration, options) do
+  def format_to_parts(%Localize.Duration{} = duration, options) when is_keyword_list(options) do
     Localize.Duration.to_parts(duration, translate_options(options))
   end
 
-  def format_to_parts(map, options) when is_map(map) do
-    duration = to_duration_struct(map)
-    Localize.Duration.to_parts(duration, translate_options(options))
+  def format_to_parts(map, options) when is_map(map) and is_keyword_list(options) do
+    with {:ok, duration} <- to_duration_struct(map) do
+      Localize.Duration.to_parts(duration, translate_options(options))
+    end
+  end
+
+  def format_to_parts(duration, options) when is_keyword_list(options) do
+    {:error,
+     Intl.Helpers.invalid_value(duration, "a Localize.Duration or a map of duration fields")}
+  end
+
+  def format_to_parts(_duration, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
   end
 
   @doc """
@@ -160,13 +186,18 @@ defmodule Intl.DurationFormat do
 
   * `options` is a keyword list of options.
 
+  ### Options
+
+  * The same options as `format_to_parts/2`.
+
   ### Returns
 
   * A list of `%{type: atom, value: String.t()}` maps.
 
   ### Examples
 
-      iex> Intl.DurationFormat.format_to_parts!(%{hours: 2}, locale: :en) |> length()
+      iex> Intl.DurationFormat.format_to_parts!(%{hours: 2}, locale: :en)
+      ...> |> length()
       3
 
   """
@@ -189,6 +220,10 @@ defmodule Intl.DurationFormat do
   * `duration` is a `Localize.Duration` struct or a map.
 
   * `options` is a keyword list of options.
+
+  ### Options
+
+  * The same options as `format/2`.
 
   ### Returns
 
@@ -233,8 +268,8 @@ defmodule Intl.DurationFormat do
           {style_value, options} = Keyword.pop(options, style_key)
           {display_value, options} = Keyword.pop(options, display_key)
 
-          formats = if style_value, do: [{unit, style_value} | formats], else: formats
-          display = if display_value, do: [{unit, display_value} | display], else: display
+          formats = prepend_option(formats, unit, style_value)
+          display = prepend_option(display, unit, display_value)
           {options, formats, display}
       end)
 
@@ -243,30 +278,72 @@ defmodule Intl.DurationFormat do
     |> put_unless_empty(:display, Enum.reverse(display))
   end
 
-  defp put_unless_empty(options, _key, []), do: options
-  defp put_unless_empty(options, key, value), do: Keyword.put_new(options, key, value)
-
-  defp to_duration_struct(map) do
-    normalized =
-      Enum.reduce(map, %{}, fn {key, value}, accumulator ->
-        singular = singularize(key)
-
-        if singular in @duration_keys do
-          Map.put(accumulator, singular, value)
-        else
-          accumulator
-        end
-      end)
-
-    struct(Localize.Duration, normalized)
+  defp prepend_option(list, _unit, value) when value in [nil, false] do
+    list
   end
 
-  defp singularize(:years), do: :year
-  defp singularize(:months), do: :month
-  defp singularize(:days), do: :day
-  defp singularize(:hours), do: :hour
-  defp singularize(:minutes), do: :minute
-  defp singularize(:seconds), do: :second
-  defp singularize(:microseconds), do: :microsecond
-  defp singularize(key), do: key
+  defp prepend_option(list, unit, value) do
+    [{unit, value} | list]
+  end
+
+  defp put_unless_empty(options, _key, []) do
+    options
+  end
+
+  defp put_unless_empty(options, key, value) do
+    Keyword.put_new(options, key, value)
+  end
+
+  # Localize.Duration has no constructor that takes its fields, so the
+  # struct is built here once every value is known to be a number.
+  defp to_duration_struct(map) do
+    fields =
+      map
+      |> Enum.map(fn {key, value} -> {singularize(key), value} end)
+      |> Enum.filter(fn {key, _value} -> key in @duration_keys end)
+
+    case Enum.find(fields, fn {_key, value} -> not duration_value?(value) end) do
+      nil ->
+        {:ok, struct(Localize.Duration, fields)}
+
+      {key, value} ->
+        {:error, Intl.Helpers.invalid_value(value, "a number for the #{inspect(key)} field")}
+    end
+  end
+
+  defp duration_value?(value) do
+    is_number(value) or is_struct(value, Decimal)
+  end
+
+  defp singularize(:years) do
+    :year
+  end
+
+  defp singularize(:months) do
+    :month
+  end
+
+  defp singularize(:days) do
+    :day
+  end
+
+  defp singularize(:hours) do
+    :hour
+  end
+
+  defp singularize(:minutes) do
+    :minute
+  end
+
+  defp singularize(:seconds) do
+    :second
+  end
+
+  defp singularize(:microseconds) do
+    :microsecond
+  end
+
+  defp singularize(key) do
+    key
+  end
 end

@@ -51,7 +51,8 @@ defmodule Intl do
   * `{:ok, list}` where `list` is a list of canonical locale name
     strings.
 
-  * `{:error, reason}` if any locale identifier cannot be parsed.
+  * `{:error, exception}` if any locale identifier cannot be parsed,
+    or `locales` is neither a locale identifier nor a list.
 
   ### Examples
 
@@ -75,6 +76,10 @@ defmodule Intl do
       {:error, _reason} = error -> error
       list when is_list(list) -> {:ok, Enum.reverse(list)}
     end
+  end
+
+  def get_canonical_locales(locales) do
+    {:error, Intl.Helpers.invalid_value(locales, "a locale identifier or a list of them")}
   end
 
   defp accumulate_canonical_locale(locale, accumulator) do
@@ -145,6 +150,9 @@ defmodule Intl do
   * `{:ok, list}` where `list` contains the requested locale
     strings that are supported, in the requested order.
 
+  * `{:error, exception}` if `locales` is neither a locale
+    identifier nor a list.
+
   ### Examples
 
       iex> Intl.supported_locales_of(["ban", "id-u-co-pinyin", "de-ID"])
@@ -154,7 +162,8 @@ defmodule Intl do
       {:ok, ["en-US"]}
 
   """
-  @spec supported_locales_of(String.t() | [String.t()]) :: {:ok, [String.t()]}
+  @spec supported_locales_of(String.t() | [String.t()]) ::
+          {:ok, [String.t()]} | {:error, Exception.t()}
   def supported_locales_of(locales) when is_binary(locales) do
     supported_locales_of([locales])
   end
@@ -163,6 +172,10 @@ defmodule Intl do
     supported = Enum.filter(locales, &supported_locale?/1)
 
     {:ok, supported}
+  end
+
+  def supported_locales_of(locales) do
+    {:error, Intl.Helpers.invalid_value(locales, "a locale identifier or a list of them")}
   end
 
   # Given a distance, `best_match/3` never falls back to the default

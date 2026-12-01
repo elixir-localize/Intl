@@ -1,8 +1,8 @@
-# Intl API Compatibility
+# Intl API compatibility
 
 This document tracks the compatibility between this Elixir `Intl` library and the [JavaScript Intl API](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl).
 
-## General Differences
+## General differences
 
 The JS Intl API is object-oriented: you create a formatter instance with `new Intl.NumberFormat(locale, options)` and then call methods on it. This library is functional: options are passed directly to each function call as a keyword list.
 
@@ -10,12 +10,12 @@ All JS camelCase parameter names are converted to snake_case in this library. Fo
 
 Return values use Elixir's `{:ok, result}` / `{:error, reason}` convention. Bang variants (for example, `format!/2`) are provided for convenience.
 
-## Static Methods
+## Static methods
 
 | JS Intl Method | Elixir Function | Status |
 |---|---|---|
 | `Intl.getCanonicalLocales()` | `Intl.get_canonical_locales/1` | Compatible |
-| `supportedLocalesOf()` (per constructor) | `Intl.supported_locales_of/1` | One top-level function — all modules share the same CLDR locale data |
+| `supportedLocalesOf()` (per constructor) | `Intl.supported_locales_of/1` | One top-level function — all modules share the same CLDR locale data. A locale is supported when a configured locale is within `Localize.LanguageTag.default_distance/0` of it; requested locales are returned as given, not canonicalized |
 | `Intl.supportedValuesOf()` | `Intl.supported_values_of/1` | Compatible — supports `:calendar`, `:collation`, `:currency`, `:numbering_system`, `:time_zone`, and `:unit`. Values are atoms or strings as Localize returns them, and `:unit` lists CLDR's simple unit names rather than ECMA-402's sanctioned identifiers. |
 
 ## Intl.NumberFormat
@@ -29,7 +29,7 @@ Return values use Elixir's `{:ok, result}` / `{:error, reason}` convention. Bang
 | `resolvedOptions()` | — | Not supported |
 | `supportedLocalesOf()` | — | Use `Intl.supported_locales_of/1` |
 
-### NumberFormat Option Mapping
+### NumberFormat option mapping
 
 | JS Option | Elixir Option | Notes |
 |---|---|---|
@@ -69,7 +69,7 @@ Compact notation applies the ECMA-402 default precision of at most two significa
 | `resolvedOptions()` | — | Not supported |
 | `supportedLocalesOf()` | — | Use `Intl.supported_locales_of/1` |
 
-### DateTimeFormat Option Mapping
+### DateTimeFormat option mapping
 
 | JS Option | Elixir Option | Notes |
 |---|---|---|
@@ -83,7 +83,7 @@ Compact notation applies the ECMA-402 default precision of at most two significa
 | `minute` | `:minute` | Component option |
 | `second` | `:second` | Component option |
 | `timeZone` | `:time_zone` | Pass-through |
-| `calendar` | `:calendar` | Pass-through |
+| `calendar` | `:calendar` | A calendar module, such as `Calendrical.Hebrew`, that the value is converted to; a CLDR calendar type such as `:hebrew` is an error |
 | `hour12` | `:hour12` | Boolean; selects the 12- or 24-hour symbol for the `:hour` component |
 | `hourCycle` | `:hour_cycle` | `:h11`, `:h12`, `:h23`, `:h24`. Takes precedence over `:hour12`. |
 | `timeZoneName` | `:time_zone_name` | `:short`, `:long`, `:short_offset`, `:long_offset`, `:short_generic`, `:long_generic` |
@@ -92,7 +92,7 @@ Compact notation applies the ECMA-402 default precision of at most two significa
 | `fractionalSecondDigits` | `:fractional_second_digits` | `1`, `2`, or `3` fractional-second digits, separated by the locale decimal separator |
 | `dayPeriod` | `:day_period` | `:long`, `:short`, `:narrow` — flexible day periods ("in the morning") |
 
-### DateTimeFormat Input Types
+### DateTimeFormat input types
 
 The JS API accepts `Date` objects. This library accepts Elixir `Date`, `Time`, `DateTime`, and `NaiveDateTime` structs. The appropriate Localize formatter is dispatched automatically based on the input type.
 
@@ -105,7 +105,7 @@ The JS API accepts `Date` objects. This library accepts Elixir `Date`, `Time`, `
 | `resolvedOptions()` | — | Not supported |
 | `supportedLocalesOf()` | — | Use `Intl.supported_locales_of/1` |
 
-### ListFormat Option Mapping
+### ListFormat option mapping
 
 | JS Option | Elixir Option | Notes |
 |---|---|---|
@@ -122,7 +122,7 @@ The combination of `type` and `style` is mapped to a Localize list format atom (
 | `resolvedOptions()` | — | Not supported |
 | `supportedLocalesOf()` | — | Use `Intl.supported_locales_of/1` |
 
-### DisplayNames Type Support
+### DisplayNames type support
 
 | JS Type | Elixir `:type` | Status |
 |---|---|---|
@@ -144,7 +144,7 @@ Field names for `:date_time_field` are the JS names in snake_case: `:era`, `:yea
 | `resolvedOptions()` | — | Not supported |
 | `supportedLocalesOf()` | — | Use `Intl.supported_locales_of/1` |
 
-### RelativeTimeFormat Option Mapping
+### RelativeTimeFormat option mapping
 
 | JS Option | Elixir Option | Notes |
 |---|---|---|
@@ -152,7 +152,7 @@ Field names for `:date_time_field` are the JS names in snake_case: `:era`, `:yea
 | `numeric` | `:numeric` | `:always` or `:auto`. `:always` forces numeric output ("1 day ago" instead of "yesterday"). |
 | `localeMatcher` | — | Not supported |
 
-### RelativeTimeFormat Differences
+### RelativeTimeFormat differences
 
 The JS API signature is `format(value, unit)` where both are required. The Elixir API is `format(value, unit, options)` with the unit as a separate argument rather than a string parameter.
 
@@ -165,7 +165,7 @@ The JS API signature is `format(value, unit)` where both are required. The Elixi
 | `resolvedOptions()` | — | Not supported |
 | `supportedLocalesOf()` | — | Use `Intl.supported_locales_of/1` |
 
-### PluralRules Differences
+### PluralRules differences
 
 Returns `{:ok, atom}` (for example, `{:ok, :one}`) instead of a string like `"one"`.
 
@@ -177,13 +177,13 @@ Returns `{:ok, atom}` (for example, `{:ok, :one}`) instead of a string like `"on
 | `resolvedOptions()` | — | Not supported |
 | `supportedLocalesOf()` | — | Use `Intl.supported_locales_of/1` |
 
-### Collator Differences
+### Collator differences
 
 The JS `compare()` returns -1, 0, or 1. This library returns `:lt`, `:eq`, or `:gt` following Elixir conventions, making it compatible with `Enum.sort/2`.
 
 An additional `sort/2` convenience function is provided that is not present in the JS API.
 
-### Collator Option Mapping
+### Collator option mapping
 
 | JS Option | Elixir Option | Notes |
 |---|---|---|
@@ -204,13 +204,13 @@ An additional `sort/2` convenience function is provided that is not present in t
 | `resolvedOptions()` | — | Not supported |
 | `supportedLocalesOf()` | — | Use `Intl.supported_locales_of/1` |
 
-### DurationFormat Differences
+### DurationFormat differences
 
 The JS API accepts a plain object with `years`, `months`, `days`, `hours`, `minutes`, `seconds` properties. This library accepts both a `Localize.Duration` struct and a plain map with those keys (plural or singular forms).
 
 Duration parts are joined with the CLDR unit list pattern matching the format width, as ECMA-402 specifies — `:en` renders "2 hours, 30 minutes" and "2h 30m" for `style: :narrow`, not an "and" conjunction.
 
-### DurationFormat Option Mapping
+### DurationFormat option mapping
 
 | JS Option | Elixir Option | Notes |
 |---|---|---|
@@ -226,7 +226,7 @@ Duration parts are joined with the CLDR unit list pattern matching the format wi
 | `resolvedOptions()` | — | Not supported |
 | `supportedLocalesOf()` | — | Use `Intl.supported_locales_of/1` |
 
-### Segmenter Granularity Support
+### Segmenter granularity support
 
 | JS Granularity | Elixir `:granularity` | Status |
 |---|---|---|
@@ -234,15 +234,15 @@ Duration parts are joined with the CLDR unit list pattern matching the format wi
 | `"word"` | `:word` | Compatible — requires optional `unicode_string` dependency |
 | `"sentence"` | `:sentence` | Compatible — requires optional `unicode_string` dependency |
 
-### Segmenter Differences
+### Segmenter differences
 
 * `Intl.Segmenter.segment/2` returns `{:ok, [String.t()]}` — a flat list of segment strings. `Intl.Segmenter.segment_with_metadata/2` mirrors the JS segment objects, returning `%{segment: text, index: offset, word_like?: boolean | nil}` maps.
 
 * `:word_like?` mirrors the JS `isWordLike`: a boolean for `:word` granularity and `nil` otherwise. `:index` is the byte offset of the segment in the input, where JS uses UTF-16 code-unit indexes.
 
-* The `:word` and `:sentence` granularity require the optional `unicode_string` (~> 2.3) dependency. If not installed, these return `{:error, reason}`.
+* The `:word` and `:sentence` granularity require the optional `unicode_string` (`~> 2.4.3`) dependency. If not installed, these return `{:error, reason}`.
 
-## Features Not Supported Across All Modules
+## Features not supported across all modules
 
 * **`formatToParts`** — Available in every module that has it in JS: `Intl.NumberFormat`, `Intl.DateTimeFormat`, `Intl.ListFormat`, `Intl.RelativeTimeFormat`, and `Intl.DurationFormat`. `formatRangeToParts` is likewise available for numbers and dates/times.
 

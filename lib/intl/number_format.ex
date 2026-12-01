@@ -11,6 +11,8 @@ defmodule Intl.NumberFormat do
 
   """
 
+  import Intl.Helpers, only: [is_keyword_list: 1]
+
   @notations [:standard, :scientific, :engineering, :compact]
   @compact_displays [:short, :long]
   @currency_displays [:symbol, :narrow_symbol, :code, :name]
@@ -167,7 +169,9 @@ defmodule Intl.NumberFormat do
   """
   @spec format(number() | Decimal.t(), Keyword.t()) ::
           {:ok, String.t()} | {:error, term()}
-  def format(number, options \\ []) do
+  def format(number, options \\ [])
+
+  def format(number, options) when is_keyword_list(options) do
     {style, options} = Keyword.pop(options, :style, :decimal)
 
     case style do
@@ -184,6 +188,10 @@ defmodule Intl.NumberFormat do
     end
   end
 
+  def format(_number, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
+  end
+
   @doc """
   Formats a number, raising on error.
 
@@ -194,6 +202,10 @@ defmodule Intl.NumberFormat do
   * `number` is an integer, float, or `Decimal`.
 
   * `options` is a keyword list of options.
+
+  ### Options
+
+  * The same options as `format/2`.
 
   ### Returns
 
@@ -227,6 +239,10 @@ defmodule Intl.NumberFormat do
     and `:unit_display` (the unit pattern is applied once to the
     range, "2–5 kilometers").
 
+  ### Options
+
+  * The same options as `format/2`.
+
   ### Returns
 
   * `{:ok, formatted_string}` on success.
@@ -244,7 +260,9 @@ defmodule Intl.NumberFormat do
   """
   @spec format_range(number(), number(), Keyword.t()) ::
           {:ok, String.t()} | {:error, term()}
-  def format_range(number_start, number_end, options \\ []) do
+  def format_range(number_start, number_end, options \\ [])
+
+  def format_range(number_start, number_end, options) when is_keyword_list(options) do
     {style, options} = Keyword.pop(options, :style, :decimal)
 
     case style do
@@ -261,6 +279,10 @@ defmodule Intl.NumberFormat do
     end
   end
 
+  def format_range(_number_start, _number_end, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
+  end
+
   @doc """
   Formats a range of numbers, raising on error.
 
@@ -273,6 +295,10 @@ defmodule Intl.NumberFormat do
   * `number_end` is the end of the range.
 
   * `options` is a keyword list of options.
+
+  ### Options
+
+  * The same options as `format_range/3`.
 
   ### Returns
 
@@ -309,6 +335,10 @@ defmodule Intl.NumberFormat do
     options as `format/2`, including `style: :unit` (the unit
     pattern text carries source `:shared`).
 
+  ### Options
+
+  * The same options as `format/2`.
+
   ### Returns
 
   * `{:ok, parts}` where `parts` is a list of
@@ -328,7 +358,9 @@ defmodule Intl.NumberFormat do
   """
   @spec format_range_to_parts(number(), number(), Keyword.t()) ::
           {:ok, [%{type: atom(), value: String.t(), source: atom()}]} | {:error, term()}
-  def format_range_to_parts(number_start, number_end, options \\ []) do
+  def format_range_to_parts(number_start, number_end, options \\ [])
+
+  def format_range_to_parts(number_start, number_end, options) when is_keyword_list(options) do
     {style, options} = Keyword.pop(options, :style, :decimal)
 
     case style do
@@ -345,6 +377,10 @@ defmodule Intl.NumberFormat do
     end
   end
 
+  def format_range_to_parts(_number_start, _number_end, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
+  end
+
   @doc """
   Formats a range of numbers into typed parts, raising on error.
 
@@ -358,13 +394,18 @@ defmodule Intl.NumberFormat do
 
   * `options` is a keyword list of options.
 
+  ### Options
+
+  * The same options as `format_range_to_parts/3`.
+
   ### Returns
 
   * A list of `%{type: atom, value: String.t(), source: atom}` maps.
 
   ### Examples
 
-      iex> Intl.NumberFormat.format_range_to_parts!(3, 5, locale: :en) |> length()
+      iex> Intl.NumberFormat.format_range_to_parts!(3, 5, locale: :en)
+      ...> |> length()
       3
 
   """
@@ -393,6 +434,10 @@ defmodule Intl.NumberFormat do
     options as `format/2`, including `style: :unit` (the unit
     text is a `:unit` part) and `currency_display: :name` (the
     currency name is a `:currency` part).
+
+  ### Options
+
+  * The same options as `format/2`.
 
   ### Returns
 
@@ -428,7 +473,9 @@ defmodule Intl.NumberFormat do
   """
   @spec format_to_parts(number() | Decimal.t(), Keyword.t()) ::
           {:ok, [%{type: atom(), value: String.t()}]} | {:error, term()}
-  def format_to_parts(number, options \\ []) do
+  def format_to_parts(number, options \\ [])
+
+  def format_to_parts(number, options) when is_keyword_list(options) do
     {style, options} = Keyword.pop(options, :style, :decimal)
 
     case style do
@@ -446,6 +493,10 @@ defmodule Intl.NumberFormat do
     end
   end
 
+  def format_to_parts(_number, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
+  end
+
   @doc """
   Formats a number into a list of typed parts, raising on error.
 
@@ -456,6 +507,10 @@ defmodule Intl.NumberFormat do
   * `number` is an integer, float, or `Decimal`.
 
   * `options` is a keyword list of options.
+
+  ### Options
+
+  * The same options as `format_to_parts/2`.
 
   ### Returns
 
@@ -612,31 +667,57 @@ defmodule Intl.NumberFormat do
   # CLDR defines no long compact currency format, so compact currency
   # always uses :currency_short regardless of :compact_display,
   # matching the browser fallback for Intl.NumberFormat.
-  defp resolve_format(:currency, :compact, _compact_display, _sign, _display),
-    do: :currency_short
+  defp resolve_format(:currency, :compact, _compact_display, _sign, _display) do
+    :currency_short
+  end
 
-  defp resolve_format(_style, :compact, :short, _sign, _display), do: :decimal_short
-  defp resolve_format(_style, :compact, :long, _sign, _display), do: :decimal_long
-  defp resolve_format(_style, :scientific, _compact_display, _sign, _display), do: :scientific
-  defp resolve_format(_style, :engineering, _compact_display, _sign, _display), do: :engineering
+  defp resolve_format(_style, :compact, :short, _sign, _display) do
+    :decimal_short
+  end
 
-  defp resolve_format(:currency, :standard, _compact_display, :accounting, _display),
-    do: :accounting
+  defp resolve_format(_style, :compact, :long, _sign, _display) do
+    :decimal_long
+  end
 
-  defp resolve_format(:currency, :standard, _compact_display, :standard, :name),
-    do: :currency_long
+  defp resolve_format(_style, :scientific, _compact_display, _sign, _display) do
+    :scientific
+  end
 
-  defp resolve_format(:currency, :standard, _compact_display, :standard, _display), do: :currency
-  defp resolve_format(:percent, :standard, _compact_display, _sign, _display), do: :percent
-  defp resolve_format(:decimal, :standard, _compact_display, _sign, _display), do: :standard
+  defp resolve_format(_style, :engineering, _compact_display, _sign, _display) do
+    :engineering
+  end
 
-  defp put_currency_symbol(options, :currency, :narrow_symbol),
-    do: Keyword.put_new(options, :currency_symbol, :narrow)
+  defp resolve_format(:currency, :standard, _compact_display, :accounting, _display) do
+    :accounting
+  end
 
-  defp put_currency_symbol(options, :currency, :code),
-    do: Keyword.put_new(options, :currency_symbol, :iso)
+  defp resolve_format(:currency, :standard, _compact_display, :standard, :name) do
+    :currency_long
+  end
 
-  defp put_currency_symbol(options, _style, _currency_display), do: options
+  defp resolve_format(:currency, :standard, _compact_display, :standard, _display) do
+    :currency
+  end
+
+  defp resolve_format(:percent, :standard, _compact_display, _sign, _display) do
+    :percent
+  end
+
+  defp resolve_format(:decimal, :standard, _compact_display, _sign, _display) do
+    :standard
+  end
+
+  defp put_currency_symbol(options, :currency, :narrow_symbol) do
+    Keyword.put_new(options, :currency_symbol, :narrow)
+  end
+
+  defp put_currency_symbol(options, :currency, :code) do
+    Keyword.put_new(options, :currency_symbol, :iso)
+  end
+
+  defp put_currency_symbol(options, _style, _currency_display) do
+    options
+  end
 
   # Localize tags a compact affix as a single :compact part including
   # its spacing (" million"). JS emits the spacing as a separate
@@ -685,15 +766,29 @@ defmodule Intl.NumberFormat do
     end
   end
 
-  defp apply_rounding_priority(options, _more_or_less_precision), do: options
+  defp apply_rounding_priority(options, _more_or_less_precision) do
+    options
+  end
 
-  defp put_grouping(options, :auto), do: options
-  defp put_grouping(options, true), do: put_grouping(options, :always)
-  defp put_grouping(options, :always), do: Keyword.put_new(options, :minimum_grouping_digits, 1)
-  defp put_grouping(options, :min2), do: Keyword.put_new(options, :minimum_grouping_digits, 2)
+  defp put_grouping(options, :auto) do
+    options
+  end
 
-  defp put_grouping(options, false),
-    do: Keyword.put_new(options, :minimum_grouping_digits, @grouping_disabled)
+  defp put_grouping(options, true) do
+    put_grouping(options, :always)
+  end
+
+  defp put_grouping(options, :always) do
+    Keyword.put_new(options, :minimum_grouping_digits, 1)
+  end
+
+  defp put_grouping(options, :min2) do
+    Keyword.put_new(options, :minimum_grouping_digits, 2)
+  end
+
+  defp put_grouping(options, false) do
+    Keyword.put_new(options, :minimum_grouping_digits, @grouping_disabled)
+  end
 
   defp translate_option(options, from_key, to_key) do
     case Keyword.pop(options, from_key) do

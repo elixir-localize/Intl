@@ -14,6 +14,8 @@ defmodule Intl.Collator do
 
   """
 
+  import Intl.Helpers, only: [is_keyword_list: 1]
+
   @sensitivity_map %{
     base: :primary,
     accent: :secondary,
@@ -67,7 +69,8 @@ defmodule Intl.Collator do
   * `:gt` if `string1` sorts after `string2`.
 
   * `{:error, exception}`, a `Localize.InvalidValueError`, if a string is
-    not valid UTF-8 or an option has a value outside its documented set.
+    not valid UTF-8 or an option has a value outside its documented set,
+    or `options` is not a keyword list.
 
   ### Examples
 
@@ -83,9 +86,15 @@ defmodule Intl.Collator do
   """
   @spec compare(String.t(), String.t(), Keyword.t()) ::
           :lt | :eq | :gt | {:error, Exception.t()}
-  def compare(string1, string2, options \\ []) do
+  def compare(string1, string2, options \\ [])
+
+  def compare(string1, string2, options) when is_keyword_list(options) do
     localize_options = translate_options(options)
     Localize.Collation.compare(string1, string2, localize_options)
+  end
+
+  def compare(_string1, _string2, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
   end
 
   @doc """
@@ -101,27 +110,38 @@ defmodule Intl.Collator do
   * `options` is a keyword list of options. Accepts the same
     options as `compare/3`.
 
+  ### Options
+
+  * The same options as `compare/3`.
+
   ### Returns
 
   * A sorted list of strings, or
 
   * `{:error, exception}`, a `Localize.InvalidValueError`, if the list
     holds anything but valid UTF-8 strings or an option has a value
-    outside its documented set.
+    outside its documented set, or `options` is not a keyword list.
 
   ### Examples
 
       iex> Intl.Collator.sort(["banana", "apple", "cherry"], locale: :en)
       ["apple", "banana", "cherry"]
 
-      iex> Intl.Collator.sort(["apple", 1], locale: :en) |> elem(0)
+      iex> Intl.Collator.sort(["apple", 1], locale: :en)
+      ...> |> elem(0)
       :error
 
   """
   @spec sort([String.t()], Keyword.t()) :: [String.t()] | {:error, Exception.t()}
-  def sort(list, options \\ []) do
+  def sort(list, options \\ [])
+
+  def sort(list, options) when is_keyword_list(options) do
     localize_options = translate_options(options)
     Localize.Collation.sort(list, localize_options)
+  end
+
+  def sort(_list, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
   end
 
   defp translate_options(options) do

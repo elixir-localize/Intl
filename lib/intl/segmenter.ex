@@ -20,6 +20,8 @@ defmodule Intl.Segmenter do
 
   """
 
+  import Intl.Helpers, only: [is_keyword_list: 1]
+
   @doc """
   Segments a string into a list of substrings.
 
@@ -46,7 +48,8 @@ defmodule Intl.Segmenter do
   * `{:ok, segments}` where `segments` is a list of strings.
 
   * `{:error, reason}` if the granularity is not supported or
-    the `unicode_string` dependency is missing.
+    the `unicode_string` dependency is missing,
+    or the string or options are invalid.
 
   ### Examples
 
@@ -56,7 +59,9 @@ defmodule Intl.Segmenter do
   """
   @spec segment(String.t(), Keyword.t()) ::
           {:ok, [String.t()]} | {:error, term()}
-  def segment(string, options \\ []) do
+  def segment(string, options \\ [])
+
+  def segment(string, options) when is_binary(string) and is_keyword_list(options) do
     granularity = Keyword.get(options, :granularity, :grapheme)
 
     case granularity do
@@ -78,6 +83,14 @@ defmodule Intl.Segmenter do
     end
   end
 
+  def segment(string, options) when is_keyword_list(options) do
+    {:error, Intl.Helpers.invalid_value(string, "a string")}
+  end
+
+  def segment(_string, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
+  end
+
   @doc """
   Segments a string, raising on error.
 
@@ -88,6 +101,10 @@ defmodule Intl.Segmenter do
   * `string` is the text to segment.
 
   * `options` is a keyword list of options.
+
+  ### Options
+
+  * The same options as `segment/2`.
 
   ### Returns
 
@@ -127,6 +144,10 @@ defmodule Intl.Segmenter do
     segments are removed after indexing, so the remaining
     `:index` values still refer to the original string.
 
+  ### Options
+
+  * The same options as `segment/2`.
+
   ### Returns
 
   * `{:ok, segments}` where `segments` is a list of
@@ -134,7 +155,8 @@ defmodule Intl.Segmenter do
     maps.
 
   * `{:error, reason}` if the granularity is not supported or
-    the `unicode_string` dependency is missing.
+    the `unicode_string` dependency is missing,
+    or the string or options are invalid.
 
   ### Examples
 
@@ -150,7 +172,10 @@ defmodule Intl.Segmenter do
   @spec segment_with_metadata(String.t(), Keyword.t()) ::
           {:ok, [%{segment: String.t(), index: non_neg_integer(), word_like?: boolean() | nil}]}
           | {:error, term()}
-  def segment_with_metadata(string, options \\ []) do
+  def segment_with_metadata(string, options \\ [])
+
+  def segment_with_metadata(string, options)
+      when is_binary(string) and is_keyword_list(options) do
     {trim, options} = Keyword.pop(options, :trim, false)
 
     with {:ok, segments} <- segment(string, options) do
@@ -165,6 +190,14 @@ defmodule Intl.Segmenter do
     end
   end
 
+  def segment_with_metadata(string, options) when is_keyword_list(options) do
+    {:error, Intl.Helpers.invalid_value(string, "a string")}
+  end
+
+  def segment_with_metadata(_string, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
+  end
+
   @doc """
   Segments a string into segment maps, raising on error.
 
@@ -176,6 +209,10 @@ defmodule Intl.Segmenter do
   * `string` is the text to segment.
 
   * `options` is a keyword list of options.
+
+  ### Options
+
+  * The same options as `segment_with_metadata/2`.
 
   ### Returns
 
@@ -212,14 +249,21 @@ defmodule Intl.Segmenter do
     annotated
   end
 
-  defp word_like(segment, :word), do: Unicode.String.word_like?(segment)
-  defp word_like(_segment, _granularity), do: nil
+  defp word_like(segment, :word) do
+    Unicode.String.word_like?(segment)
+  end
+
+  defp word_like(_segment, _granularity) do
+    nil
+  end
 
   defp maybe_reject_whitespace(annotated, true) do
     Enum.reject(annotated, &(String.trim(&1.segment) == ""))
   end
 
-  defp maybe_reject_whitespace(annotated, false), do: annotated
+  defp maybe_reject_whitespace(annotated, false) do
+    annotated
+  end
 
   defp segment_with_unicode_string(string, break_type, options) do
     if Code.ensure_loaded?(Unicode.String) do
@@ -236,7 +280,7 @@ defmodule Intl.Segmenter do
       {:error,
        RuntimeError.exception(
          "The :unicode_string dependency is required for #{inspect(break_type)} segmentation. " <>
-           "Add {:unicode_string, \"~> 2.3\"} to your mix.exs dependencies."
+           "Add {:unicode_string, \"~> 2.4.3\"} to your mix.exs dependencies."
        )}
     end
   end

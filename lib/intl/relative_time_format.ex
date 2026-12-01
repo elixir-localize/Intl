@@ -11,6 +11,8 @@ defmodule Intl.RelativeTimeFormat do
 
   """
 
+  import Intl.Helpers, only: [is_keyword_list: 1]
+
   @style_to_format %{
     long: :standard,
     short: :short,
@@ -68,7 +70,9 @@ defmodule Intl.RelativeTimeFormat do
   """
   @spec format(integer(), atom(), Keyword.t()) ::
           {:ok, String.t()} | {:error, term()}
-  def format(value, unit, options \\ []) do
+  def format(value, unit, options \\ [])
+
+  def format(value, unit, options) when is_keyword_list(options) do
     {style, options} = Keyword.pop(options, :style, :long)
 
     localize_format = Map.get(@style_to_format, style, :standard)
@@ -79,6 +83,10 @@ defmodule Intl.RelativeTimeFormat do
       |> Keyword.put(:format, localize_format)
 
     Localize.DateTime.Relative.to_string(value, localize_options)
+  end
+
+  def format(_value, _unit, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
   end
 
   @doc """
@@ -97,6 +105,10 @@ defmodule Intl.RelativeTimeFormat do
 
   * `options` is a keyword list of options. Accepts the same
     options as `format/3`.
+
+  ### Options
+
+  * The same options as `format/3`.
 
   ### Returns
 
@@ -120,7 +132,9 @@ defmodule Intl.RelativeTimeFormat do
   """
   @spec format_to_parts(integer(), atom(), Keyword.t()) ::
           {:ok, [%{type: atom(), value: String.t()}]} | {:error, term()}
-  def format_to_parts(value, unit, options \\ []) do
+  def format_to_parts(value, unit, options \\ [])
+
+  def format_to_parts(value, unit, options) when is_keyword_list(options) do
     {style, options} = Keyword.pop(options, :style, :long)
 
     localize_format = Map.get(@style_to_format, style, :standard)
@@ -131,6 +145,10 @@ defmodule Intl.RelativeTimeFormat do
       |> Keyword.put(:format, localize_format)
 
     Localize.DateTime.Relative.to_parts(value, localize_options)
+  end
+
+  def format_to_parts(_value, _unit, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
   end
 
   @doc """
@@ -145,6 +163,10 @@ defmodule Intl.RelativeTimeFormat do
   * `unit` is the time unit atom.
 
   * `options` is a keyword list of options.
+
+  ### Options
+
+  * The same options as `format_to_parts/3`.
 
   ### Returns
 
@@ -177,6 +199,10 @@ defmodule Intl.RelativeTimeFormat do
   * `unit` is the time unit atom.
 
   * `options` is a keyword list of options.
+
+  ### Options
+
+  * The same options as `format/3`.
 
   ### Returns
 

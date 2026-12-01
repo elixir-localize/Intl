@@ -4,11 +4,11 @@ All notable changes to this project will be documented in this file.
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.2.0] - Unreleased
+## [v1.2.0] — Unreleased
 
 ### Changed
 
-* Requires `localize ~> 1.12`.
+* Requires `localize ~> 1.12`, and `unicode_string ~> 2.4.3` where it is used for word and sentence segmentation.
 
 ### Fixed
 
@@ -18,7 +18,11 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 * `Intl.DateTimeFormat`'s `:calendar` option is a calendar module, such as `Calendrical.Hebrew`, that the value is converted to before formatting; a CLDR calendar type is an error. It was documented as a type and ignored.
 
-## [1.1.0] - 2026-10-24
+* Every function returns `{:error, %Localize.InvalidValueError{}}` for options that are not a keyword list, as do `Intl.get_canonical_locales/1`, `Intl.supported_locales_of/1`, `Intl.Segmenter` and `Intl.DurationFormat` for an argument of the wrong type, where they raised.
+
+* `Intl.DurationFormat` returns an error for a map field whose value is not a number, where it raised.
+
+## [v1.1.0] — 2026-10-24
 
 ### Changed
 
@@ -26,19 +30,19 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 * `Intl.Collator.compare/3` and `sort/2` return `{:error, exception}` for a string that is not valid UTF-8 or an option value outside its documented set, as Localize 1.4 does, and their specs say so.
 
-## [1.0.1] - 2026-09-21
+## [v1.0.1] — 2026-09-21
 
 ### Fixed
 
 * Links in `mix.exs` to point to Github docs, not hexdocs.
 
-## [1.0.0] - 2026-07-31
+## [v1.0.0] — 2026-07-31
 
 ### Changed
 
 * Requires `localize ~> 1.0`.
 
-## [1.0.0-rc.1] - 2026-07-28
+## [v1.0.0-rc.1] — 2026-07-28
 
 Requires Localize `~> 1.0-rc.7`.
 
@@ -60,7 +64,7 @@ Requires Localize `~> 1.0-rc.7`.
 
 * `Intl.supported_values_of(:collation)` excludes `"standard"` and `"search"` from the returned collation values, per ECMA-402 `supportedValuesOf`.
 
-## [1.0.0-rc.0] - 2026-07-23
+## [v1.0.0-rc.0] — 2026-07-23
 
 ### Added
 
@@ -118,7 +122,7 @@ Requires Localize `~> 1.0-rc.7`.
 
 * `Intl.DateTimeFormat` component options (`:year`, `:month`, `:day`, …) now match a locale format. Previously the generated skeleton was passed as a literal pattern, rendering without locale separators ("2025March15" instead of "March 15, 2025").
 
-## [0.3.0] - 2026-07-22
+## [v0.3.0] — 2026-07-22
 
 ### Added
 
@@ -148,13 +152,13 @@ Requires Localize `~> 1.0-rc.7`.
 
 * `Intl.NumberFormat.format/2` returns `{:error, %ArgumentError{}}` for invalid `:style`, `:notation`, or `:compact_display` values instead of raising `CaseClauseError`.
 
-## [0.2.0] - 2025-05-12
+## [v0.2.0] — 2025-05-12
 
 ### Bug Fixes
 
 * Relax the dependency requirement for `localize` to be "~> 0.31 or ~> 1.0".
 
-## [0.1.0] - 2025-04-16
+## [v0.1.0] — 2025-04-16
 
 ### Highlights
 

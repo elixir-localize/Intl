@@ -11,6 +11,8 @@ defmodule Intl.DateTimeFormat do
 
   """
 
+  import Intl.Helpers, only: [is_keyword_list: 1]
+
   @skeleton_components %{
     era: %{long: "GGGG", short: "G", narrow: "GGGGG"},
     weekday: %{long: "EEEE", short: "EEE", narrow: "EEEEE"},
@@ -147,7 +149,9 @@ defmodule Intl.DateTimeFormat do
   """
   @spec format(Date.t() | Time.t() | DateTime.t() | NaiveDateTime.t() | map(), Keyword.t()) ::
           {:ok, String.t()} | {:error, term()}
-  def format(value, options \\ []) do
+  def format(value, options \\ [])
+
+  def format(value, options) when is_keyword_list(options) do
     with {:ok, value, options} <- to_calendar(value, options) do
       localize_options = translate_options(options)
 
@@ -158,6 +162,10 @@ defmodule Intl.DateTimeFormat do
         true -> {:error, ArgumentError.exception("Unsupported value type: #{inspect(value)}")}
       end
     end
+  end
+
+  def format(_value, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
   end
 
   @doc """
@@ -171,6 +179,10 @@ defmodule Intl.DateTimeFormat do
     struct, or a map with date and/or time keys.
 
   * `options` is a keyword list of options.
+
+  ### Options
+
+  * The same options as `format/2`.
 
   ### Returns
 
@@ -208,6 +220,10 @@ defmodule Intl.DateTimeFormat do
   * `options` is a keyword list of options. Accepts the same
     options as `format/2`.
 
+  ### Options
+
+  * The same options as `format/2`.
+
   ### Returns
 
   * `{:ok, parts}` where `parts` is a list of
@@ -232,7 +248,9 @@ defmodule Intl.DateTimeFormat do
           Keyword.t()
         ) ::
           {:ok, [%{type: atom(), value: String.t()}]} | {:error, term()}
-  def format_to_parts(value, options \\ []) do
+  def format_to_parts(value, options \\ [])
+
+  def format_to_parts(value, options) when is_keyword_list(options) do
     with {:ok, value, options} <- to_calendar(value, options) do
       localize_options = translate_options(options)
 
@@ -243,6 +261,10 @@ defmodule Intl.DateTimeFormat do
         true -> {:error, ArgumentError.exception("Unsupported value type: #{inspect(value)}")}
       end
     end
+  end
+
+  def format_to_parts(_value, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
   end
 
   @doc """
@@ -257,13 +279,18 @@ defmodule Intl.DateTimeFormat do
 
   * `options` is a keyword list of options.
 
+  ### Options
+
+  * The same options as `format_to_parts/2`.
+
   ### Returns
 
   * A list of `%{type: atom, value: String.t()}` maps.
 
   ### Examples
 
-      iex> Intl.DateTimeFormat.format_to_parts!(~D[2017-07-10], locale: :en, date_style: :short) |> length()
+      iex> Intl.DateTimeFormat.format_to_parts!(~D[2017-07-10], locale: :en, date_style: :short)
+      ...> |> length()
       5
 
   """
@@ -291,6 +318,10 @@ defmodule Intl.DateTimeFormat do
   * `options` is a keyword list of options. Accepts the same
     options as `format/2`.
 
+  ### Options
+
+  * The same options as `format/2`.
+
   ### Returns
 
   * `{:ok, formatted_string}` on success.
@@ -305,11 +336,17 @@ defmodule Intl.DateTimeFormat do
   """
   @spec format_range(map(), map(), Keyword.t()) ::
           {:ok, String.t()} | {:error, term()}
-  def format_range(from, to, options \\ []) do
+  def format_range(from, to, options \\ [])
+
+  def format_range(from, to, options) when is_keyword_list(options) do
     with {:ok, from, to, options} <- range_to_calendar(from, to, options) do
       localize_options = translate_options(options)
       Localize.Interval.to_string(from, to, localize_options)
     end
+  end
+
+  def format_range(_from, _to, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
   end
 
   @doc """
@@ -329,6 +366,10 @@ defmodule Intl.DateTimeFormat do
 
   * `options` is a keyword list of options. Accepts the same
     options as `format_range/3`.
+
+  ### Options
+
+  * The same options as `format_range/3`.
 
   ### Returns
 
@@ -353,11 +394,17 @@ defmodule Intl.DateTimeFormat do
   """
   @spec format_range_to_parts(map(), map(), Keyword.t()) ::
           {:ok, [%{type: atom(), value: String.t(), source: atom()}]} | {:error, term()}
-  def format_range_to_parts(from, to, options \\ []) do
+  def format_range_to_parts(from, to, options \\ [])
+
+  def format_range_to_parts(from, to, options) when is_keyword_list(options) do
     with {:ok, from, to, options} <- range_to_calendar(from, to, options) do
       localize_options = translate_options(options)
       Localize.Interval.to_parts(from, to, localize_options)
     end
+  end
+
+  def format_range_to_parts(_from, _to, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
   end
 
   @doc """
@@ -373,13 +420,18 @@ defmodule Intl.DateTimeFormat do
 
   * `options` is a keyword list of options.
 
+  ### Options
+
+  * The same options as `format_range_to_parts/3`.
+
   ### Returns
 
   * A list of `%{type: atom, value: String.t(), source: atom}` maps.
 
   ### Examples
 
-      iex> Intl.DateTimeFormat.format_range_to_parts!(~D[2022-04-22], ~D[2022-04-25], locale: :en) |> length()
+      iex> Intl.DateTimeFormat.format_range_to_parts!(~D[2022-04-22], ~D[2022-04-25], locale: :en)
+      ...> |> length()
       7
 
   """
@@ -404,6 +456,10 @@ defmodule Intl.DateTimeFormat do
   * `to` is the end date, time, or datetime.
 
   * `options` is a keyword list of options.
+
+  ### Options
+
+  * The same options as `format_range/3`.
 
   ### Returns
 
@@ -613,18 +669,51 @@ defmodule Intl.DateTimeFormat do
     )
   end
 
-  defp datetime?(%DateTime{}), do: true
-  defp datetime?(%NaiveDateTime{}), do: true
-  defp datetime?(%{year: _, month: _, day: _, hour: _, minute: _}), do: true
-  defp datetime?(_), do: false
+  defp datetime?(%DateTime{}) do
+    true
+  end
 
-  defp date?(%Date{}), do: true
-  defp date?(%{year: _}), do: true
-  defp date?(%{month: _}), do: true
-  defp date?(%{day: _}), do: true
-  defp date?(_), do: false
+  defp datetime?(%NaiveDateTime{}) do
+    true
+  end
 
-  defp time?(%Time{}), do: true
-  defp time?(%{hour: _}), do: true
-  defp time?(_), do: false
+  defp datetime?(%{year: _, month: _, day: _, hour: _, minute: _}) do
+    true
+  end
+
+  defp datetime?(_) do
+    false
+  end
+
+  defp date?(%Date{}) do
+    true
+  end
+
+  defp date?(%{year: _}) do
+    true
+  end
+
+  defp date?(%{month: _}) do
+    true
+  end
+
+  defp date?(%{day: _}) do
+    true
+  end
+
+  defp date?(_) do
+    false
+  end
+
+  defp time?(%Time{}) do
+    true
+  end
+
+  defp time?(%{hour: _}) do
+    true
+  end
+
+  defp time?(_) do
+    false
+  end
 end

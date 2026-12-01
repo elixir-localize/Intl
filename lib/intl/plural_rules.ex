@@ -11,6 +11,8 @@ defmodule Intl.PluralRules do
 
   """
 
+  import Intl.Helpers, only: [is_keyword_list: 1]
+
   @typedoc """
   A CLDR plural category.
 
@@ -55,11 +57,17 @@ defmodule Intl.PluralRules do
   """
   @spec select(number() | Decimal.t(), Keyword.t()) ::
           {:ok, plural_category()} | {:error, Exception.t()}
-  def select(number, options \\ []) do
+  def select(number, options \\ [])
+
+  def select(number, options) when is_keyword_list(options) do
     case Localize.Number.PluralRule.plural_type(number, options) do
       {:error, _} = error -> error
       category when is_atom(category) -> {:ok, category}
     end
+  end
+
+  def select(_number, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
   end
 
   @doc """
@@ -73,6 +81,10 @@ defmodule Intl.PluralRules do
   * `number` is an integer, float, or `Decimal`.
 
   * `options` is a keyword list of options.
+
+  ### Options
+
+  * The same options as `select/2`.
 
   ### Returns
 
@@ -133,9 +145,15 @@ defmodule Intl.PluralRules do
   """
   @spec select_range(number() | Decimal.t(), number() | Decimal.t(), Keyword.t()) ::
           {:ok, plural_category()} | {:error, Exception.t()}
-  def select_range(start_number, end_number, options \\ []) do
+  def select_range(start_number, end_number, options \\ [])
+
+  def select_range(start_number, end_number, options) when is_keyword_list(options) do
     locale = Keyword.get(options, :locale, Localize.get_locale())
     Localize.Number.PluralRule.Range.plural_rule_for(start_number, end_number, locale)
+  end
+
+  def select_range(_start_number, _end_number, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
   end
 
   @doc """
@@ -151,6 +169,10 @@ defmodule Intl.PluralRules do
   * `end_number` is the end of the range.
 
   * `options` is a keyword list of options.
+
+  ### Options
+
+  * The same options as `select_range/3`.
 
   ### Returns
 

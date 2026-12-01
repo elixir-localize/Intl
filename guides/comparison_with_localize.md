@@ -1,4 +1,4 @@
-# JavaScript Intl vs Localize: Functional Comparison
+# JavaScript Intl vs Localize: functional comparison
 
 This document compares the functional coverage of the [JavaScript Intl API](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl) and the [Localize](https://hexdocs.pm/localize) Elixir library. Both are built on the Unicode CLDR data set, but they expose different subsets of that data and offer different capabilities.
 
@@ -6,9 +6,9 @@ This document compares the functional coverage of the [JavaScript Intl API](http
 
 JavaScript Intl provides a focused set of formatting and comparison APIs for use in browsers and server-side JS. Localize provides a broader set of internationalization functions including everything Intl offers plus message formatting, unit conversion, number parsing, rule-based number formatting, territory and currency metadata, calendar locale data, Gettext integration, and more.
 
-## Feature-by-Feature Comparison
+## Feature-by-feature comparison
 
-### Number Formatting
+### Number formatting
 
 | Capability | JS Intl | Localize |
 |---|---|---|
@@ -28,7 +28,7 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Number system transliteration | Not available | `Localize.Number.Transliterate` |
 | Currency symbol resolution from text | Not available | `Localize.Number.Parser.resolve_currency/2` |
 
-### Date and Time Formatting
+### Date and time formatting
 
 | Capability | JS Intl | Localize |
 |---|---|---|
@@ -47,7 +47,7 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | strftime-compatible options | Not available | `Localize.Calendar.strftime_options!/1` |
 | Multiple calendar systems | Via `calendar` option | 17+ calendar types (Gregorian, Buddhist, Chinese, Hebrew, Islamic, Japanese, Persian, etc.) |
 
-### Duration Formatting
+### Duration formatting
 
 | Capability | JS Intl | Localize |
 |---|---|---|
@@ -57,7 +57,7 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Duration from seconds | Not available | `Localize.Duration.new_from_seconds/1` |
 | Format to parts | `formatToParts()` | Not available |
 
-### List Formatting
+### List formatting
 
 | Capability | JS Intl | Localize |
 |---|---|---|
@@ -67,7 +67,7 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Format to parts | `formatToParts()` | Not available |
 | Intersperse (for safe HTML) | Not available | `Localize.List.intersperse/2` |
 
-### Display Names
+### Display names
 
 | Capability | JS Intl | Localize |
 |---|---|---|
@@ -82,7 +82,7 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Territory translation (name in one locale to another) | Not available | `Localize.Territory.translate_territory/3` |
 | Reverse lookup (name to territory code) | Not available | `Localize.Territory.to_territory_code/2` |
 
-### Plural Rules
+### Plural rules
 
 | Capability | JS Intl | Localize |
 |---|---|---|
@@ -90,7 +90,7 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Ordinal plural category | `Intl.PluralRules` (type: "ordinal") | `Localize.Number.PluralRule.plural_type/2` (type: :ordinal) |
 | Range plural category | `selectRange()` | Not available |
 
-### Collation (String Comparison and Sorting)
+### Collation (string comparison and sorting)
 
 | Capability | JS Intl | Localize |
 |---|---|---|
@@ -101,7 +101,7 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Numeric collation | `numeric` option | `numeric` option |
 | Case-first ordering | `caseFirst` option | `case_first` option |
 
-### Text Segmentation
+### Text segmentation
 
 | Capability | JS Intl | Localize |
 |---|---|---|
@@ -111,7 +111,7 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Segment metadata (isWordLike) | Yes | Not available |
 | Line break segmentation | Not available | Not in Localize (available via `unicode_string` library) |
 
-### Message Formatting
+### Message formatting
 
 | Capability | JS Intl | Localize |
 |---|---|---|
@@ -120,7 +120,7 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Message similarity (Jaro distance) | Not available | `Localize.Message.jaro_distance/3` |
 | Gettext integration | Not available | `Localize.Gettext.Interpolation` |
 
-### Units of Measurement
+### Units of measurement
 
 | Capability | JS Intl | Localize |
 |---|---|---|
@@ -134,7 +134,7 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Unit category discovery | Not available | `Localize.Unit.known_units_by_category/0` |
 | Measurement system per territory | Not available | `Localize.Unit.measurement_system_for_territory/1` |
 
-### Currency Data
+### Currency data
 
 | Capability | JS Intl | Localize |
 |---|---|---|
@@ -145,7 +145,7 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Currencies for a locale | Not available | `Localize.Currency.currencies_for_locale/1` |
 | Currency code from territory | Not available | `Localize.Territory.to_currency_code/1` |
 
-### Territory Data
+### Territory data
 
 | Capability | JS Intl | Localize |
 |---|---|---|
@@ -155,7 +155,7 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Unicode flag emoji | Not available | `Localize.Territory.unicode_flag/1` |
 | Country codes list | Not available | `Localize.Territory.country_codes/0` |
 
-### Locale Management
+### Locale management
 
 | Capability | JS Intl | Localize |
 |---|---|---|
@@ -167,14 +167,14 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Locale display name ("English (United States)") | Not available | `Localize.Locale.LocaleDisplay.display_name/2` |
 | Likely subtags | Not available | Supported via CLDR data |
 
-### Text Utilities
+### Text utilities
 
 | Capability | JS Intl | Localize |
 |---|---|---|
 | Locale-aware quotation marks | Not available | `Localize.quote/2` |
 | Locale-aware ellipsis | Not available | `Localize.ellipsis/2` |
 
-## Capabilities Unique to JS Intl
+## Capabilities unique to JS Intl
 
 * **`resolvedOptions()`** — JS formatters report the options actually in effect after locale negotiation and defaulting. `Intl` does not expose an equivalent; it is introspection-only, and the resolution it would report is Localize's. Tracked in [TODO.md](https://github.com/elixir-localize/intl/blob/main/TODO.md).
 
@@ -188,7 +188,7 @@ Three capabilities listed here in earlier releases are no longer JS-only:
 
 * **`Intl.PluralRules.selectRange()`** — `Intl.PluralRules.select_range/3` selects the plural category for a numeric range, delegating to `Localize.Number.PluralRule.Range`.
 
-## Capabilities Unique to Localize
+## Capabilities unique to Localize
 
 * **ICU MessageFormat 2** — `Localize.Message.format/3` parses and evaluates MessageFormat 2 strings with variable placeholders, plural rules, select expressions, and custom formatting functions. JS has no built-in message formatting (developers typically use external libraries like `intl-messageformat`).
 

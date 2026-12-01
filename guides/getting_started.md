@@ -1,4 +1,4 @@
-# Getting Started
+# Getting started
 
 This guide introduces `Intl`, an Elixir interface modelled on the [JavaScript Intl API](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl) and backed by the [Localize](https://hexdocs.pm/localize) library.
 
@@ -9,7 +9,7 @@ Add `intl` to your list of dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:intl, "~> 1.0"}
+    {:intl, "~> 1.2"}
   ]
 end
 ```
@@ -17,7 +17,7 @@ end
 Word and sentence segmentation require the optional `unicode_string` dependency:
 
 ```elixir
-{:unicode_string, "~> 2.3"}
+{:unicode_string, "~> 2.4.3"}
 ```
 
 ## Locale data
@@ -62,9 +62,11 @@ If you know the JS Intl API, these are the adaptations to keep in mind:
 | `Intl.DurationFormat` | `Intl.DurationFormat` | Localized duration formatting |
 | `Intl.Segmenter` | `Intl.Segmenter` | Grapheme, word, sentence segmentation |
 
-Plus two top-level functions on the `Intl` module:
+Plus three top-level functions on the `Intl` module:
 
 * `Intl.get_canonical_locales/1` — canonicalize BCP 47 locale tags.
+
+* `Intl.supported_locales_of/1` — the requested locales that the configured locales support.
 
 * `Intl.supported_values_of/1` — discover available calendars, currencies, numbering systems, and units.
 

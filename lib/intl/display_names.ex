@@ -13,6 +13,8 @@ defmodule Intl.DisplayNames do
 
   """
 
+  import Intl.Helpers, only: [is_keyword_list: 1]
+
   @doc """
   Returns the localized display name for the given code.
 
@@ -63,7 +65,9 @@ defmodule Intl.DisplayNames do
 
   """
   @spec of(String.t() | atom(), Keyword.t()) :: {:ok, String.t()} | {:error, term()}
-  def of(code, options \\ []) do
+  def of(code, options \\ [])
+
+  def of(code, options) when is_keyword_list(options) do
     {type, options} = Keyword.pop(options, :type)
 
     case type do
@@ -97,6 +101,10 @@ defmodule Intl.DisplayNames do
     end
   end
 
+  def of(_code, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
+  end
+
   @doc """
   Returns the localized display name, raising on error.
 
@@ -107,6 +115,10 @@ defmodule Intl.DisplayNames do
   * `code` is a string or atom identifying the entity.
 
   * `options` is a keyword list of options.
+
+  ### Options
+
+  * The same options as `of/2`.
 
   ### Returns
 
@@ -129,9 +141,23 @@ defmodule Intl.DisplayNames do
   # The JS `weekOfYear` and `timeZoneName` date-time fields snake_case
   # to names Localize spells `:week` and `:zone`. Accept both, so code
   # ported from JS works with the spelling the JS API uses.
-  defp date_time_field(:week_of_year), do: :week
-  defp date_time_field("weekOfYear"), do: :week
-  defp date_time_field(:time_zone_name), do: :zone
-  defp date_time_field("timeZoneName"), do: :zone
-  defp date_time_field(code), do: code
+  defp date_time_field(:week_of_year) do
+    :week
+  end
+
+  defp date_time_field("weekOfYear") do
+    :week
+  end
+
+  defp date_time_field(:time_zone_name) do
+    :zone
+  end
+
+  defp date_time_field("timeZoneName") do
+    :zone
+  end
+
+  defp date_time_field(code) do
+    code
+  end
 end

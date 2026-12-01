@@ -1,8 +1,6 @@
 # TODO
 
-Remaining conformance gaps against the JS Intl API, tracked in the
-[compatibility guide](https://hexdocs.pm/intl/compatibility.html). Every
-upstream-blocked gap is closed; what remains is Intl-side only.
+Remaining conformance gaps against the JS Intl API, tracked in the [compatibility guide](https://hexdocs.pm/intl/compatibility.html). Every upstream-blocked gap is closed; what remains is Intl-side only.
 
 ## Deferred
 

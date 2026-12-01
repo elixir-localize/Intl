@@ -1,7 +1,7 @@
 defmodule Intl.MixProject do
   use Mix.Project
 
-  @version "1.1.0"
+  @version "1.2.0"
 
   def project do
     [
@@ -106,28 +106,27 @@ defmodule Intl.MixProject do
 
   defp deps do
     [
-      # 1.12 renames `cldr_locale_id` to `matched_locale_id`.
-      # TODO: path dependency until localize 1.12.0 is on hex; must be
-      # `{:localize, "~> 1.12"}` before any commit.
-      {:localize, path: "../localize", override: true},
-      # TODO: path dependency until unicode_string 2.4.3 (localize ~> 1.12)
-      # is on hex; must be `{:unicode_string, "~> 2.4", optional: true}`.
-      {:unicode_string, path: "../../unicode/unicode_string", optional: true},
+      {:localize, "~> 1.12"},
+      # 2.4.3 is the first release that compiles against Localize 1.12.
+      {:unicode_string, "~> 2.4.3", optional: true},
       # Non-ISO calendars for the `Intl.DateTimeFormat` `:calendar` tests.
-      # TODO: path dependency until calendrical 2.6.0 is on hex; must be
-      # `{:calendrical, "~> 2.6", only: :test}`.
-      {:calendrical, path: "../calendrical", only: :test},
+      {:calendrical, "~> 2.6", only: :test},
       {:ex_doc, "~> 0.34", only: [:dev, :release], runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false}
     ] ++ maybe_json_polyfill()
   end
 
+  # json_polyfill (the EEP 68 :json module for OTP 26) is for this
+  # project's own dev, test and CI on OTP 26, where Localize needs it.
+  # An `only:` dependency never enters the hex package requirements, so
+  # the package does not depend on the OTP release it was published
+  # from. OTP 26 consumers add it to their own deps (see the README).
   defp maybe_json_polyfill do
     if Code.ensure_loaded?(:json) do
       []
     else
-      [{:json_polyfill, "~> 0.2 or ~> 1.0"}]
+      [{:json_polyfill, "~> 0.2 or ~> 1.0", only: [:dev, :test]}]
     end
   end
 end

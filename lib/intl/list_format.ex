@@ -11,6 +11,8 @@ defmodule Intl.ListFormat do
 
   """
 
+  import Intl.Helpers, only: [is_keyword_list: 1]
+
   @format_map %{
     {:conjunction, :long} => :standard,
     {:conjunction, :short} => :standard_short,
@@ -62,7 +64,9 @@ defmodule Intl.ListFormat do
 
   """
   @spec format([term()], Keyword.t()) :: {:ok, String.t()} | {:error, term()}
-  def format(list, options \\ []) do
+  def format(list, options \\ [])
+
+  def format(list, options) when is_keyword_list(options) do
     {type, options} = Keyword.pop(options, :type, :conjunction)
     {style, options} = Keyword.pop(options, :style, :long)
 
@@ -75,6 +79,10 @@ defmodule Intl.ListFormat do
     end
   end
 
+  def format(_list, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
+  end
+
   @doc """
   Formats a list into a locale-aware string, raising on error.
 
@@ -85,6 +93,10 @@ defmodule Intl.ListFormat do
   * `list` is a list of terms that implement `String.Chars`.
 
   * `options` is a keyword list of options.
+
+  ### Options
+
+  * The same options as `format/2`.
 
   ### Returns
 
@@ -118,6 +130,10 @@ defmodule Intl.ListFormat do
   * `options` is a keyword list of options. Accepts the same
     options as `format/2`.
 
+  ### Options
+
+  * The same options as `format/2`.
+
   ### Returns
 
   * `{:ok, parts}` where `parts` is a list of
@@ -139,7 +155,9 @@ defmodule Intl.ListFormat do
   """
   @spec format_to_parts([term()], Keyword.t()) ::
           {:ok, [%{type: atom(), value: String.t()}]} | {:error, term()}
-  def format_to_parts(list, options \\ []) do
+  def format_to_parts(list, options \\ [])
+
+  def format_to_parts(list, options) when is_keyword_list(options) do
     {type, options} = Keyword.pop(options, :type, :conjunction)
     {style, options} = Keyword.pop(options, :style, :long)
 
@@ -150,6 +168,10 @@ defmodule Intl.ListFormat do
       {:error, _} = error ->
         error
     end
+  end
+
+  def format_to_parts(_list, options) do
+    {:error, Intl.Helpers.invalid_options(options)}
   end
 
   @doc """
@@ -163,13 +185,18 @@ defmodule Intl.ListFormat do
 
   * `options` is a keyword list of options.
 
+  ### Options
+
+  * The same options as `format_to_parts/2`.
+
   ### Returns
 
   * A list of `%{type: atom, value: String.t()}` maps.
 
   ### Examples
 
-      iex> Intl.ListFormat.format_to_parts!(["a", "b"], locale: :en) |> length()
+      iex> Intl.ListFormat.format_to_parts!(["a", "b"], locale: :en)
+      ...> |> length()
       3
 
   """
