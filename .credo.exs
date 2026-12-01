@@ -11,10 +11,11 @@
 # Policy decision (December 1st, 2026):
 #
 # * `Intl.Credo.CldrCalendarType` (`credo/checks/cldr_calendar_type.ex`,
-#   adapted from Localize's) reports an atom or string literal in a
-#   calendar slot of `lib/`: a `calendar:` option or field, a `calendar`
-#   default, the calendar argument of a function below, and the same in
-#   `iex>` examples. A calendar is a module, never a CLDR calendar type
+#   adapted from Calendrical's) reports, in `lib/`, an atom or string
+#   literal in a calendar slot (a `calendar:` option or field, a
+#   `calendar` default) and a CLDR calendar name, read from
+#   `Localize.Calendar.known_calendars/0`, given as an argument of any
+#   call, in code and in `iex>` examples. A calendar is a module, never a CLDR calendar type
 #   (rule 10 of the system `CLAUDE.md`). Tests are not read, since they
 #   pass CLDR types to show them refused.
 %{
@@ -31,25 +32,7 @@
           {Credo.Check.Design.AliasUsage, []}
         ],
         extra: [
-          {Intl.Credo.CldrCalendarType,
-           files: %{included: ["lib/"]},
-           calendar_functions:
-             for(
-               name <- [
-                 :eras,
-                 :quarters,
-                 :months,
-                 :days,
-                 :day_periods,
-                 :cyclic_years,
-                 :month_patterns
-               ],
-               do: {"Localize.Calendar", name, 1}
-             ) ++
-               [
-                 {"Localize.DateTime", :numeric_separators, 1},
-                 {"Localize.Calendar", :validate_calendar, 0}
-               ]}
+          {Intl.Credo.CldrCalendarType, files: %{included: ["lib/"]}}
         ]
       }
     }

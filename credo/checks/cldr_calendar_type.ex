@@ -2,7 +2,6 @@ defmodule Intl.Credo.CldrCalendarType do
   use Credo.Check,
     base_priority: :high,
     category: :warning,
-    param_defaults: [calendar_functions: []],
     explanations: [
       check: """
       A calendar supplied by a caller is a calendar module, never a CLDR
@@ -12,52 +11,95 @@ defmodule Intl.Credo.CldrCalendarType do
       type, so a type names no calendar. Intl validates a calendar with
       `Localize.Calendar.validate_calendar/1`.
 
-      Since a calendar module is written as an alias, any atom or string
-      literal in a calendar slot is reported, without a list of CLDR type
-      names to keep current. A slot is:
+      Two things are reported:
 
-      * a `calendar:` keyword or map key, in options, a date map or a
-        struct, other than the binding of an exception
-        (`%UnknownCalendarError{calendar: :bogus}`);
+      * any atom or string literal in a calendar slot: a `calendar:`
+        keyword or map key, or the default of a `calendar` argument. A
+        calendar module is written as an alias, so a literal there is
+        never one;
 
-      * the calendar argument of a function that takes one, named in the
-        `:calendar_functions` param as `{module_alias, function, index}`;
+      * a CLDR calendar name given as an argument of any call. The names
+        are not written here: they are read when the check runs from
+        `Localize.Calendar.known_calendars/0`, with the forms a language
+        tag writes them in (`"islamic-umalqura"`, `"gregory"`).
 
-      * a `calendar \\\\ default` in a function head;
+      Both are reported in `iex>` examples of a `@doc` or `@moduledoc` too.
 
-      * any of these in an `iex>` example in a `@doc` or `@moduledoc`.
+      In Intl a calendar name has a place only where a calendar code is
+      looked up for its display name, a call with the option
+      `type: :calendar` (`Intl.DisplayNames.of(:gregorian, type:
+      :calendar)`, ECMA-402's `of("gregory")`), and where a calendar
+      declares the CLDR data it names its fields from (a
+      `:cldr_calendar_type` or `:era_calendar_type` key). Those places are
+      listed in this check by option key; nothing is exempted with an
+      inline `credo:disable`. Intl resolves no `-u-ca-` or IXDTF calendar
+      name, so it has none of Calendrical's resolver exemptions.
 
-      `nil`, `true` and `false` are not reported. A CLDR calendar name
-      that is not a calendar slot, such as the code `Intl.DisplayNames.of/2`
-      names for `type: :calendar` or a value of
-      `Intl.supported_values_of(:calendar)`, is not reported; a site that
-      must be says why with
-      `# credo:disable-for-next-line Intl.Credo.CldrCalendarType`.
-      """,
-      params: [
-        calendar_functions:
-          "Functions that take a calendar, as `{module_alias, function, index}`."
-      ]
+      The binding of an exception
+      (`%UnknownCalendarError{calendar: :bogus}`) names what was refused,
+      and is not reported.
+      """
     ]
 
-  # A literal that cannot be a calendar module: a calendar module is an
-  # alias, so these name a CLDR type or nothing.
+  # The keys by which a calendar declares the CLDR calendars whose data
+  # names its fields; a call that reads one (`Keyword.get(options,
+  # :cldr_calendar_type, :gregorian)`) may give a CLDR type as its default.
+  @declaration_keys [:cldr_calendar_type, :era_calendar_type]
+
+  # The definitions whose head is a pattern, not a call.
+  @definitions [:def, :defp, :defmacro, :defmacrop, :defguard, :defguardp]
+
+  # A literal that cannot be a calendar module, and is no calendar name.
   @not_literals [nil, true, false]
 
   @doc false
   @impl true
   def run(%SourceFile{} = source_file, params) do
     ctx = Context.build(source_file, params, __MODULE__)
-    functions = Params.get(params, :calendar_functions, __MODULE__)
 
-    source_file
-    |> SourceFile.source()
-    |> quoted(source_file.filename)
-    |> issues(ctx, functions, 0)
+    case calendar_names() do
+      {:ok, names} ->
+        source_file
+        |> SourceFile.source()
+        |> quoted(source_file.filename)
+        |> issues(%{ctx: ctx, names: names, offset: 0})
+
+      :error ->
+        [names_unavailable(ctx)]
+    end
   end
 
-  # Literals are wrapped with their metadata, so an atom or a string in a
-  # calendar slot has the line it is on.
+  # The calendar names, as atoms and as the strings a language tag or an
+  # IXDTF suffix writes them in, read from the data that defines them.
+  # Calendrical is a test-only dependency of Intl, so its additional
+  # calendars are not read: credo runs in `:dev`.
+  defp calendar_names do
+    if Code.ensure_loaded?(Localize.Calendar) do
+      types = Localize.Calendar.known_calendars()
+      strings = Enum.flat_map(types, &calendar_strings/1)
+      {:ok, MapSet.new(["gregory" | types ++ strings])}
+    else
+      :error
+    end
+  end
+
+  defp calendar_strings(type) do
+    name = Atom.to_string(type)
+    [name, String.replace(name, "_", "-")]
+  end
+
+  defp names_unavailable(ctx) do
+    format_issue(ctx,
+      message:
+        "The calendar names could not be read from Localize.Calendar; " <>
+          "compile the project before running this check.",
+      trigger: "",
+      line_no: 1
+    )
+  end
+
+  # Literals are wrapped with their metadata, so an atom or a string has
+  # the line it is on.
   defp quoted(source, file) do
     Code.string_to_quoted(source,
       columns: true,
@@ -66,19 +108,27 @@ defmodule Intl.Credo.CldrCalendarType do
     )
   end
 
-  defp issues({:ok, ast}, ctx, functions, line_offset) do
-    {_ast, {ctx, _functions, _offset}} =
-      Macro.prewalk(ast, {ctx, functions, line_offset}, &walk/2)
-
-    ctx.issues
+  defp issues({:ok, ast}, state) do
+    {_ast, state} = Macro.traverse(ast, state, &enter/2, &leave/2)
+    state.ctx.issues
   end
 
-  defp issues({:error, _reason}, ctx, _functions, _line_offset) do
-    ctx.issues
+  defp issues({:error, _reason}, state) do
+    state.ctx.issues
   end
 
-  # An exception's `calendar:` binding names what was refused; it is no slot.
-  defp walk({:%, _meta, [{:__aliases__, _alias_meta, parts}, _fields]} = node, state)
+  # ── The walk ─────────────────────────────────────────────────────
+
+  # A definition's head is a pattern, and is not walked as calls. Intl
+  # resolves no `-u-ca-` or IXDTF calendar name, so unlike Calendrical's
+  # check no definition's body is exempt.
+  defp enter({definition, meta, [head | body]}, state) when definition in @definitions do
+    state = report_head_default(head, state)
+    {{definition, meta, [{:__block__, [], []} | body]}, state}
+  end
+
+  # An exception's `calendar:` binding names what was refused.
+  defp enter({:%, _meta, [{:__aliases__, _alias_meta, parts}, _fields]} = node, state)
        when is_list(parts) do
     if exception_alias?(parts) do
       {:skipped, state}
@@ -87,17 +137,7 @@ defmodule Intl.Credo.CldrCalendarType do
     end
   end
 
-  defp walk({{:__block__, _meta, [:calendar]}, value} = node, state) do
-    {node, report_literal(value, state, "a `calendar:` option or field")}
-  end
-
-  defp walk({:\\, _meta, [{:calendar, _var_meta, context}, value]} = node, state)
-       when is_atom(context) do
-    {node, report_literal(value, state, "the default of a `calendar` argument")}
-  end
-
-  # An exception built with its bindings, or raised with them, likewise.
-  defp walk(
+  defp enter(
          {{:., _dot, [{:__aliases__, _alias, parts}, :exception]}, _meta, _arguments} = node,
          state
        )
@@ -109,22 +149,46 @@ defmodule Intl.Credo.CldrCalendarType do
     end
   end
 
-  defp walk({:raise, _meta, [{:__aliases__, _alias, _parts}, _bindings]}, state) do
+  defp enter({:raise, _meta, [{:__aliases__, _alias, _parts}, _bindings]}, state) do
     {:skipped, state}
   end
 
-  defp walk({{:., _dot, [{:__aliases__, _alias, parts}, name]}, _meta, arguments} = node, state)
-       when is_list(arguments) do
-    {node, report_argument(Enum.join(parts, "."), name, arguments, state)}
-  end
-
-  defp walk({:@, _meta, [{doc, _doc_meta, [{:__block__, text_meta, [text]}]}]} = node, state)
+  defp enter({:@, _meta, [{doc, _doc_meta, [{:__block__, text_meta, [text]}]}]} = node, state)
        when doc in [:doc, :moduledoc] and is_binary(text) do
     {node, report_examples(text, text_meta[:line] || 0, state)}
   end
 
-  defp walk(node, state) do
+  defp enter({{:__block__, _meta, [:calendar]}, value} = node, state) do
+    {node, report_slot(value, state, "a `calendar:` option or field")}
+  end
+
+  defp enter({{:., _dot, [_module, name]}, _meta, arguments} = node, state)
+       when is_atom(name) and is_list(arguments) do
+    {node, report_arguments(name, arguments, state)}
+  end
+
+  defp enter({name, _meta, arguments} = node, state)
+       when is_atom(name) and is_list(arguments) do
+    if call?(name, length(arguments)) do
+      {node, report_arguments(name, arguments, state)}
+    else
+      {node, state}
+    end
+  end
+
+  defp enter(node, state) do
     {node, state}
+  end
+
+  defp leave(node, state) do
+    {node, state}
+  end
+
+  # A local call: neither an operator nor a special form, nor the `@` of
+  # an attribute or a block.
+  defp call?(name, arity) do
+    not Macro.operator?(name, arity) and not Macro.special_form?(name, arity) and
+      name not in [:@, :__block__, :__aliases__, :fn, :&, :defmodule, :use, :import, :alias]
   end
 
   defp exception_alias?(parts) do
@@ -134,62 +198,122 @@ defmodule Intl.Credo.CldrCalendarType do
     |> String.ends_with?("Error")
   end
 
-  defp report_argument(module, name, arguments, {_ctx, functions, _offset} = state) do
-    case Enum.find(functions, &match?({^module, ^name, _index}, &1)) do
-      {_module, _name, index} ->
-        report_literal(
-          Enum.at(arguments, index),
-          state,
-          "the calendar argument of #{module}.#{name}"
-        )
+  # ── Reports ──────────────────────────────────────────────────────
 
-      nil ->
+  # The default of a `calendar` argument in a function head.
+  defp report_head_default({:when, _meta, [head | _guards]}, state) do
+    report_head_default(head, state)
+  end
+
+  defp report_head_default({_name, _meta, arguments}, state) when is_list(arguments) do
+    Enum.reduce(arguments, state, fn
+      {:\\, _meta, [{:calendar, _var_meta, context}, value]}, state when is_atom(context) ->
+        report_slot(value, state, "the default of a `calendar` argument")
+
+      _argument, state ->
         state
+    end)
+  end
+
+  defp report_head_default(_head, state) do
+    state
+  end
+
+  defp report_slot({:__block__, meta, [literal]}, state, slot)
+       when (is_atom(literal) and literal not in @not_literals) or is_binary(literal) do
+    report(state, meta, literal, slot)
+  end
+
+  defp report_slot(_value, state, _slot) do
+    state
+  end
+
+  # A calendar name given as an argument of a call, outside the reading
+  # of a calendar's declaration and a display name lookup.
+  defp report_arguments(name, arguments, state) do
+    cond do
+      declaration_read?(arguments) -> state
+      display_name_lookup?(arguments) -> state
+      true -> Enum.reduce(arguments, state, &report_name(&1, &2, name))
     end
   end
 
-  defp report_literal({:__block__, meta, [literal]}, {ctx, functions, offset}, slot)
-       when (is_atom(literal) and literal not in @not_literals) or is_binary(literal) do
+  defp declaration_read?(arguments) do
+    Enum.any?(arguments, fn
+      {:__block__, _meta, [key]} -> key in @declaration_keys
+      _argument -> false
+    end)
+  end
+
+  # A display name lookup, `type: :calendar`, takes a CLDR calendar code
+  # by definition: the code is named, not a calendar.
+  defp display_name_lookup?(arguments) do
+    Enum.any?(arguments, &calendar_type_option?/1)
+  end
+
+  defp calendar_type_option?(options) when is_list(options) do
+    Enum.any?(options, fn
+      {{:__block__, _key_meta, [:type]}, {:__block__, _value_meta, [:calendar]}} -> true
+      _option -> false
+    end)
+  end
+
+  defp calendar_type_option?(_argument) do
+    false
+  end
+
+  defp report_name({:__block__, meta, [literal]}, state, function)
+       when is_atom(literal) or is_binary(literal) do
+    if MapSet.member?(state.names, literal) do
+      report(state, meta, literal, "an argument of #{function}")
+    else
+      state
+    end
+  end
+
+  defp report_name(_argument, state, _function) do
+    state
+  end
+
+  defp report(state, meta, literal, slot) do
     issue =
-      format_issue(ctx,
+      format_issue(state.ctx,
         message:
           "A calendar is a calendar module, never a CLDR calendar type: " <>
             "#{inspect(literal)} is given as #{slot}.",
         trigger: inspect(literal),
-        line_no: (meta[:line] || 0) + offset
+        line_no: (meta[:line] || 0) + state.offset
       )
 
-    {put_issue(ctx, issue), functions, offset}
+    %{state | ctx: put_issue(state.ctx, issue)}
   end
 
-  defp report_literal(_value, state, _slot) do
-    state
-  end
+  # ── Examples in documentation ───────────────────────────────────
 
   # The `iex>` examples of a doc, each parsed and walked as code, with the
   # lines counted from the doc's opening line. An example that does not
   # parse is left to the doctests.
-  defp report_examples(text, doc_line, {ctx, functions, offset}) do
-    ctx =
-      text
-      |> String.split("\n")
-      |> Enum.with_index(doc_line + 1)
-      |> examples()
-      |> Enum.reduce(ctx, fn {code, line}, ctx ->
-        code
-        |> quoted("doc")
-        |> issues_in_example(ctx, functions, line - 1)
-      end)
-
-    {ctx, functions, offset}
+  defp report_examples(text, doc_line, state) do
+    text
+    |> String.split("\n")
+    |> Enum.with_index(doc_line + 1)
+    |> examples()
+    |> Enum.reduce(state, &report_example/2)
   end
 
-  defp issues_in_example({:ok, _ast} = quoted, ctx, functions, line_offset) do
-    %{ctx | issues: issues(quoted, ctx, functions, line_offset)}
-  end
+  defp report_example({code, line}, state) do
+    case quoted(code, "doc") do
+      {:ok, ast} ->
+        offset = state.offset
 
-  defp issues_in_example({:error, _reason}, ctx, _functions, _line_offset) do
-    ctx
+        {_ast, example_state} =
+          Macro.traverse(ast, %{state | offset: line - 1}, &enter/2, &leave/2)
+
+        %{example_state | offset: offset}
+
+      {:error, _reason} ->
+        state
+    end
   end
 
   # Joins each `iex>` line with the `...>` lines that continue it.
