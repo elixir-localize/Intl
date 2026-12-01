@@ -111,7 +111,7 @@ The full compatibility matrix is in [the Compatibility guide](https://hexdocs.pm
 
 * **`formatToParts` is supported everywhere JS has it** — `Intl.NumberFormat`, `Intl.DateTimeFormat`, `Intl.ListFormat`, `Intl.RelativeTimeFormat`, and `Intl.DurationFormat` — as is `formatRangeToParts` for numbers and dates/times.
 
-* **`supportedLocalesOf` is one top-level function**, `Intl.supported_locales_of/1`, since all modules share the same CLDR locale data. `resolvedOptions` is not implemented.
+* **`supportedLocalesOf` is one top-level function**, `Intl.supported_locales_of/1`, since all modules share the same CLDR locale data, and it returns validated `Localize.LanguageTag` structs rather than strings. `resolvedOptions` is not implemented.
 
 * **Segmenter has two shapes.** `Intl.Segmenter.segment/2` returns a flat list of strings; `segment_with_metadata/2` mirrors the JS segment objects, with `:segment`, `:index`, and `:word_like?` (the JS `isWordLike`).
 

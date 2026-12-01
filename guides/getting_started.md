@@ -66,7 +66,7 @@ Plus three top-level functions on the `Intl` module:
 
 * `Intl.get_canonical_locales/1` — canonicalize BCP 47 locale tags.
 
-* `Intl.supported_locales_of/1` — the requested locales that the configured locales support.
+* `Intl.supported_locales_of/1` — the requested locales that the configured locales support, as validated `Localize.LanguageTag` structs.
 
 * `Intl.supported_values_of/1` — discover available calendars, currencies, numbering systems, and units.
 

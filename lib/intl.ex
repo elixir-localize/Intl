@@ -135,47 +135,69 @@ defmodule Intl do
   A locale is supported when one of Localize's supported locales,
   other than the root, is within
   `Localize.LanguageTag.default_distance/0` of it, so it is served
-  without falling back to the default locale. Requested locales keep
-  their extensions and order: `"de-ID"` is supported (served by
-  `de`) while `"ban"` (Balinese, no CLDR data) is not. Locales that
-  fail to parse are excluded rather than raising, unlike JS.
+  without falling back to the default locale. Each supported locale
+  is returned as the `t:Localize.LanguageTag.t/0` that
+  `Localize.validate_locale/1` makes of it, in the requested order and
+  with its extensions: `"de-ID"` is supported (its tag's
+  `matched_locale_id` is `:de`) while `"ban"` (Balinese, no CLDR data)
+  is not. Locales that fail to parse are excluded rather than raising,
+  unlike JS.
 
   ### Arguments
 
-  * `locales` is a locale identifier string or a list of locale
-    identifier strings.
+  * `locales` is a locale identifier string, or a list of locale
+    identifiers, each a string, an atom or a
+    `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
-  * `{:ok, list}` where `list` contains the requested locale
-    strings that are supported, in the requested order.
+  * `{:ok, tags}` where `tags` is a list of the validated
+    `t:Localize.LanguageTag.t/0` of each supported locale, in the
+    requested order.
 
   * `{:error, exception}` if `locales` is neither a locale
     identifier nor a list.
 
   ### Examples
 
-      iex> Intl.supported_locales_of(["ban", "id-u-co-pinyin", "de-ID"])
-      {:ok, ["id-u-co-pinyin", "de-ID"]}
+      iex> {:ok, tags} = Intl.supported_locales_of(["ban", "id-u-co-pinyin", "de-ID"])
+      iex> Enum.map(tags, & &1.matched_locale_id)
+      [:id, :de]
 
-      iex> Intl.supported_locales_of("en-US")
-      {:ok, ["en-US"]}
+      iex> {:ok, [tag]} = Intl.supported_locales_of("en-US")
+      iex> tag.matched_locale_id
+      :en
 
   """
-  @spec supported_locales_of(String.t() | [String.t()]) ::
-          {:ok, [String.t()]} | {:error, Exception.t()}
+  @spec supported_locales_of(String.t() | [String.t() | atom() | Localize.LanguageTag.t()]) ::
+          {:ok, [Localize.LanguageTag.t()]} | {:error, Exception.t()}
   def supported_locales_of(locales) when is_binary(locales) do
     supported_locales_of([locales])
   end
 
   def supported_locales_of(locales) when is_list(locales) do
-    supported = Enum.filter(locales, &supported_locale?/1)
+    supported = Enum.flat_map(locales, &supported_tag/1)
 
     {:ok, supported}
   end
 
   def supported_locales_of(locales) do
     {:error, Intl.Helpers.invalid_value(locales, "a locale identifier or a list of them")}
+  end
+
+  defp supported_tag(locale) do
+    if supported_locale?(locale) do
+      validated_tag(locale)
+    else
+      []
+    end
+  end
+
+  defp validated_tag(locale) do
+    case Localize.validate_locale(locale) do
+      {:ok, tag} -> [tag]
+      {:error, _reason} -> []
+    end
   end
 
   # Given a distance, `best_match/3` never falls back to the default

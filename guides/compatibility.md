@@ -15,7 +15,7 @@ Return values use Elixir's `{:ok, result}` / `{:error, reason}` convention. Bang
 | JS Intl Method | Elixir Function | Status |
 |---|---|---|
 | `Intl.getCanonicalLocales()` | `Intl.get_canonical_locales/1` | Compatible |
-| `supportedLocalesOf()` (per constructor) | `Intl.supported_locales_of/1` | One top-level function — all modules share the same CLDR locale data. A locale is supported when a configured locale is within `Localize.LanguageTag.default_distance/0` of it; requested locales are returned as given, not canonicalized |
+| `supportedLocalesOf()` (per constructor) | `Intl.supported_locales_of/1` | One top-level function — all modules share the same CLDR locale data. Returns validated `Localize.LanguageTag` structs, not strings |
 | `Intl.supportedValuesOf()` | `Intl.supported_values_of/1` | Compatible — supports `:calendar`, `:collation`, `:currency`, `:numbering_system`, `:time_zone`, and `:unit`. Values are atoms or strings as Localize returns them, and `:unit` lists CLDR's simple unit names rather than ECMA-402's sanctioned identifiers. |
 
 ## Intl.NumberFormat

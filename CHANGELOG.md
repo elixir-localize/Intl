@@ -6,6 +6,12 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [v1.2.0] — Unreleased
 
+### Breaking changes
+
+* `Intl.supported_locales_of/1` returns the validated `Localize.LanguageTag` of each supported locale, where it returned the caller's strings.
+
+* `Intl.DateTimeFormat`'s `:calendar` option is a calendar module, such as `Calendrical.Hebrew`, that the value is converted to before formatting; a CLDR calendar type such as `:gregorian` is an error, where it was documented as a type and ignored.
+
 ### Changed
 
 * Requires `localize ~> 1.12`, and `unicode_string ~> 2.4.3` where it is used for word and sentence segmentation.
@@ -15,8 +21,6 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 * `Intl.supported_locales_of/1` no longer raises `KeyError` on Localize 1.12, which removes `LanguageTag.cldr_locale_id`.
 
 * `Intl.supported_locales_of/1` matches within `Localize.LanguageTag.default_distance/0`, so under a restricted `:supported_locales` a locale only the default locale would serve is not supported.
-
-* `Intl.DateTimeFormat`'s `:calendar` option is a calendar module, such as `Calendrical.Hebrew`, that the value is converted to before formatting; a CLDR calendar type is an error. It was documented as a type and ignored.
 
 * Every function returns `{:error, %Localize.InvalidValueError{}}` for options that are not a keyword list, as do `Intl.get_canonical_locales/1`, `Intl.supported_locales_of/1`, `Intl.Segmenter` and `Intl.DurationFormat` for an argument of the wrong type, where they raised.
 

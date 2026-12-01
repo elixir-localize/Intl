@@ -58,9 +58,26 @@ defmodule IntlTest do
 
       :ok = Localize.put_supported_locales([:en, :fr])
 
-      assert {:ok, ["fr-CA", "en-AU"]} =
-               Intl.supported_locales_of(["de-ID", "fr-CA", "ban", "en-AU", "pt-BR"])
+      assert {:ok, tags} = Intl.supported_locales_of(["de-ID", "fr-CA", "ban", "en-AU", "pt-BR"])
+      assert tags == validated(["fr-CA", "en-AU"])
+      assert Enum.map(tags, & &1.matched_locale_id) == [:fr, :en]
     end
+
+    test "returns validated language tags with their extensions" do
+      assert {:ok, [%Localize.LanguageTag{} = tag]} = Intl.supported_locales_of([:"de-ID"])
+      assert tag.matched_locale_id == :de
+
+      assert {:ok, [%Localize.LanguageTag{} = tag]} = Intl.supported_locales_of("id-u-co-pinyin")
+      assert [tag] == validated(["id-u-co-pinyin"])
+      assert tag.matched_locale_id == :id
+    end
+  end
+
+  defp validated(locales) do
+    Enum.map(locales, fn locale ->
+      {:ok, tag} = Localize.validate_locale(locale)
+      tag
+    end)
   end
 
   describe "supported_values_of/1" do

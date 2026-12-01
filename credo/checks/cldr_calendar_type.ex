@@ -28,7 +28,8 @@ defmodule Intl.Credo.CldrCalendarType do
       In Intl a calendar name has a place only where a calendar code is
       looked up for its display name, a call with the option
       `type: :calendar` (`Intl.DisplayNames.of(:gregorian, type:
-      :calendar)`, ECMA-402's `of("gregory")`), and where a calendar
+      :calendar)`, ECMA-402's `of("gregory")`, which names a `-u-ca-`
+      value, as rule 10 allows), and where a calendar
       declares the CLDR data it names its fields from (a
       `:cldr_calendar_type` or `:era_calendar_type` key). Those places are
       listed in this check by option key; nothing is exempted with an
@@ -246,7 +247,9 @@ defmodule Intl.Credo.CldrCalendarType do
   end
 
   # A display name lookup, `type: :calendar`, takes a CLDR calendar code
-  # by definition: the code is named, not a calendar.
+  # by definition: the code is named, not a calendar. The code is the
+  # value of a `-u-ca-` locale extension (ECMA-402's `of("gregory")`),
+  # which rule 10 of the system CLAUDE.md allows, so it is exempt.
   defp display_name_lookup?(arguments) do
     Enum.any?(arguments, &calendar_type_option?/1)
   end
