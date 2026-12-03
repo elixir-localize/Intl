@@ -18,8 +18,6 @@ defmodule Intl.DurationFormat do
 
   import Intl.Helpers, only: [is_keyword_list: 1]
 
-  @duration_keys [:year, :month, :day, :hour, :minute, :second, :microsecond]
-
   # JS per-unit option names mapped to the singular Localize unit
   # atoms: {style_option, display_option, unit}.
   @per_unit_options [
@@ -39,9 +37,11 @@ defmodule Intl.DurationFormat do
 
   * `duration` is a `Localize.Duration` struct or a map with
     any of the keys `:years`, `:months`, `:days`, `:hours`,
-    `:minutes`, `:seconds` (plural, matching the JS API), or
-    the singular Elixir equivalents `:year`, `:month`, `:day`,
-    `:hour`, `:minute`, `:second`.
+    `:minutes`, `:seconds`, `:microseconds` (plural, matching the
+    JS API), or the singular Elixir equivalents `:year`, `:month`,
+    `:day`, `:hour`, `:minute`, `:second`, `:microsecond`. Each
+    value is a non-negative integer, as `Localize.Duration.new/1`
+    takes it; any other key or value is an error.
 
   * `options` is a keyword list of options.
 
@@ -95,7 +95,7 @@ defmodule Intl.DurationFormat do
   end
 
   def format(map, options) when is_map(map) and is_keyword_list(options) do
-    with {:ok, duration} <- to_duration_struct(map) do
+    with {:ok, duration} <- to_duration(map) do
       Localize.Duration.to_string(duration, translate_options(options))
     end
   end
@@ -120,7 +120,7 @@ defmodule Intl.DurationFormat do
   ### Arguments
 
   * `duration` is a `Localize.Duration` struct or a map with
-    duration component keys.
+    duration component keys, as `format/2` takes it.
 
   * `options` is a keyword list of options. Accepts the same
     options as `format/2`, including the per-unit style and
@@ -161,7 +161,7 @@ defmodule Intl.DurationFormat do
   end
 
   def format_to_parts(map, options) when is_map(map) and is_keyword_list(options) do
-    with {:ok, duration} <- to_duration_struct(map) do
+    with {:ok, duration} <- to_duration(map) do
       Localize.Duration.to_parts(duration, translate_options(options))
     end
   end
@@ -294,25 +294,12 @@ defmodule Intl.DurationFormat do
     Keyword.put_new(options, key, value)
   end
 
-  # Localize.Duration has no constructor that takes its fields, so the
-  # struct is built here once every value is known to be a number.
-  defp to_duration_struct(map) do
-    fields =
-      map
-      |> Enum.map(fn {key, value} -> {singularize(key), value} end)
-      |> Enum.filter(fn {key, _value} -> key in @duration_keys end)
-
-    case Enum.find(fields, fn {_key, value} -> not duration_value?(value) end) do
-      nil ->
-        {:ok, struct(Localize.Duration, fields)}
-
-      {key, value} ->
-        {:error, Intl.Helpers.invalid_value(value, "a number for the #{inspect(key)} field")}
-    end
-  end
-
-  defp duration_value?(value) do
-    is_number(value) or is_struct(value, Decimal)
+  # The JS plural keys are made singular; `Localize.Duration.new/1`
+  # checks every unit and value, and refuses a key it does not know.
+  defp to_duration(map) do
+    map
+    |> Enum.map(fn {key, value} -> {singularize(key), value} end)
+    |> Localize.Duration.new()
   end
 
   defp singularize(:years) do

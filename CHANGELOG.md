@@ -12,6 +12,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 * `Intl.DateTimeFormat`'s `:calendar` option is a calendar module, such as `Calendrical.Hebrew`, that the value is converted to before formatting; a CLDR calendar type such as `:gregorian` is an error, where it was documented as a type and ignored.
 
+* `Intl.DurationFormat` refuses a map value that is not a non-negative integer, such as `1.5` or `-1`, and a key that names no unit, such as `:weeks`, where it formatted or ignored them. Pass whole non-negative units (`%{minutes: 1, seconds: 30}`) and the keys `:years` to `:microseconds`.
+
 ### Changed
 
 * Requires `localize ~> 1.12`, and `unicode_string ~> 2.4.3` where it is used for word and sentence segmentation.
@@ -24,7 +26,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 * Every function returns `{:error, %Localize.InvalidValueError{}}` for options that are not a keyword list, as do `Intl.get_canonical_locales/1`, `Intl.supported_locales_of/1`, `Intl.Segmenter` and `Intl.DurationFormat` for an argument of the wrong type, where they raised.
 
-* `Intl.DurationFormat` returns an error for a map field whose value is not a number, where it raised.
+* `Intl.DateTimeFormat` passes a component skeleton to Localize as text, `{:skeleton, "yMMMd"}`, so no combination of component options makes an atom.
 
 ## [v1.1.0] — 2026-10-24
 

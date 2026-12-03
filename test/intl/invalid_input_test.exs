@@ -73,13 +73,20 @@ defmodule Intl.InvalidInputTest do
     end
   end
 
-  test "DurationFormat refuses a field value that is not a number" do
-    for value <- [nil, "2", :two, [], %{}] do
-      assert {:error, %Localize.InvalidValueError{value: ^value}} =
+  test "DurationFormat refuses a field value that is not a non-negative integer" do
+    for value <- [nil, "2", :two, [], %{}, -1, 1.5, Decimal.new(2)] do
+      assert {:error, %Localize.InvalidValueError{value: {:hour, ^value}}} =
                Intl.DurationFormat.format(%{hours: value}, locale: :en)
 
-      assert {:error, %Localize.InvalidValueError{value: ^value}} =
+      assert {:error, %Localize.InvalidValueError{value: {:minute, ^value}}} =
                Intl.DurationFormat.format_to_parts(%{minutes: value}, locale: :en)
+    end
+  end
+
+  test "DurationFormat refuses a key that names no duration unit" do
+    for key <- [:weeks, :milliseconds, "hours"] do
+      assert {:error, %Localize.InvalidValueError{value: {^key, 2}}} =
+               Intl.DurationFormat.format(%{key => 2}, locale: :en)
     end
   end
 end

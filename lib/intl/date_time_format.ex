@@ -540,31 +540,26 @@ defmodule Intl.DateTimeFormat do
     |> Keyword.put(:format, skeleton)
   end
 
-  # Skeletons must be atoms: Localize treats an atom :format as a
-  # skeleton to match against the locale's formats, and a string
-  # :format as a literal pattern.
-  #
-  # The `String.to_atom/1` below is bounded, not a route to atom-table
-  # exhaustion: each component contributes a symbol drawn from the
-  # compile-time `@skeleton_components` map (an unrecognised value
-  # yields "" via `Map.get/3`), and the hour symbol comes from
-  # `@hour_cycle_symbols`. Caller-supplied values select among those
-  # fixed strings; they never become atoms themselves.
+  # The skeleton is passed as text, `{:skeleton, "yMMMd"}`, which
+  # Localize matches as it does a skeleton atom, so no atom is made
+  # whatever combination of components is asked for. A string :format
+  # on its own would be a literal pattern.
   defp build_skeleton(options) do
     hour_symbol = hour_symbol(options)
+    skeleton = Enum.map_join(@skeleton_order, &skeleton_symbol(options, &1, hour_symbol))
 
-    @skeleton_order
-    |> Enum.map_join(fn component ->
-      case Keyword.fetch(options, component) do
-        {:ok, value} ->
-          components = Map.fetch!(@skeleton_components, component)
-          component_symbol(components, value, component, hour_symbol)
+    {:skeleton, skeleton}
+  end
 
-        :error ->
-          ""
-      end
-    end)
-    |> String.to_atom()
+  defp skeleton_symbol(options, component, hour_symbol) do
+    case Keyword.fetch(options, component) do
+      {:ok, value} ->
+        components = Map.fetch!(@skeleton_components, component)
+        component_symbol(components, value, component, hour_symbol)
+
+      :error ->
+        ""
+    end
   end
 
   defp component_symbol(components, value, :hour, hour_symbol) do

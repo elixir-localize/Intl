@@ -206,7 +206,7 @@ An additional `sort/2` convenience function is provided that is not present in t
 
 ### DurationFormat differences
 
-The JS API accepts a plain object with `years`, `months`, `days`, `hours`, `minutes`, `seconds` properties. This library accepts both a `Localize.Duration` struct and a plain map with those keys (plural or singular forms).
+The JS API accepts a plain object with `years`, `months`, `days`, `hours`, `minutes`, `seconds` properties. This library accepts both a `Localize.Duration` struct and a plain map with those keys and `microseconds` (plural or singular forms). Each value is a non-negative integer; JS `weeks`, `milliseconds` and `nanoseconds`, and negative durations, are not supported and return `{:error, reason}`.
 
 Duration parts are joined with the CLDR unit list pattern matching the format width, as ECMA-402 specifies — `:en` renders "2 hours, 30 minutes" and "2h 30m" for `style: :narrow`, not an "and" conjunction.
 

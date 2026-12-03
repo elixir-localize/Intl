@@ -2,6 +2,21 @@ defmodule Intl.DateTimeFormatTest do
   use ExUnit.Case
   doctest Intl.DateTimeFormat
 
+  # Every component at its narrowest or two-digit width, with a 1 to 24
+  # hour cycle: no atom of the skeleton they make exists, so a range in
+  # it shows that the skeleton reaches Localize as text.
+  @unusual_options [
+    era: :narrow,
+    weekday: :narrow,
+    year: :"2-digit",
+    month: :narrow,
+    day: :"2-digit",
+    hour: :"2-digit",
+    minute: :"2-digit",
+    second: :"2-digit",
+    hour_cycle: :h24
+  ]
+
   describe "format/2" do
     test "date with full style" do
       assert {:ok, "Monday, July 10, 2017"} =
@@ -280,6 +295,47 @@ defmodule Intl.DateTimeFormatTest do
                DateTimeFormat.format(%{year: 2017, month: 7},
                  locale: :en,
                  calendar: Calendrical.Hebrew
+               )
+    end
+  end
+
+  describe "component skeletons" do
+    alias Intl.DateTimeFormat
+
+    test "a range formats with a skeleton no atom exists for, and makes none" do
+      skeleton = "GGGGGEEEEEyyMMMMMddkkmmss"
+      assert_raise ArgumentError, fn -> String.to_existing_atom(skeleton) end
+
+      options = [{:locale, :en} | @unusual_options]
+
+      assert {:ok, "W, J 10, 24 A, 10:00:00\u2009–\u2009F, J 12, 24 A, 12:00:00"} =
+               DateTimeFormat.format_range(
+                 ~N[2024-01-10 10:00:00],
+                 ~N[2024-01-12 12:00:00],
+                 options
+               )
+
+      assert {:ok, [_ | _]} =
+               DateTimeFormat.format_range_to_parts(
+                 ~N[2024-01-10 10:00:00],
+                 ~N[2024-01-12 12:00:00],
+                 options
+               )
+
+      assert {:ok, "W, J 10, 24 A, 10:00:00"} =
+               DateTimeFormat.format(~N[2024-01-10 10:00:00], options)
+
+      assert_raise ArgumentError, fn -> String.to_existing_atom(skeleton) end
+    end
+
+    test "component values outside their sets are an error, not an atom" do
+      assert {:error, %Localize.DateTimeFormatError{}} =
+               DateTimeFormat.format(~D[2024-01-10], locale: :en, year: :bogus)
+
+      assert {:error, %Localize.DateTimeFormatError{}} =
+               DateTimeFormat.format_range(~D[2024-01-10], ~D[2024-01-15],
+                 locale: :en,
+                 year: :bogus
                )
     end
   end
