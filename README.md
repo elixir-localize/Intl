@@ -39,7 +39,7 @@ end
 Word and sentence segmentation require the optional `unicode_string` dependency:
 
 ```elixir
-{:unicode_string, "~> 2.4.3"}
+{:unicode_string, "~> 2.4"}
 ```
 
 `Intl` starts no processes of its own. It calls `Localize`, whose processes start with the `:localize` application, or under `Localize.Supervisor` in your own supervision tree; see the [Localize documentation](https://hexdocs.pm/localize) for that setup.

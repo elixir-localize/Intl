@@ -16,7 +16,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ### Changed
 
-* Requires `localize ~> 1.12`, and `unicode_string ~> 2.4.3` where it is used for word and sentence segmentation.
+* Requires `localize ~> 1.12`, and `unicode_string` 2.4.3 or later where it is used for word and sentence segmentation.
 
 ### Fixed
 

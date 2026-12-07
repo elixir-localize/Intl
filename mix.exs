@@ -108,7 +108,7 @@ defmodule Intl.MixProject do
     [
       {:localize, "~> 1.12"},
       # 2.4.3 is the first release that compiles against Localize 1.12.
-      {:unicode_string, "~> 2.4.3", optional: true},
+      {:unicode_string, "~> 2.4 and >= 2.4.3", optional: true},
       # Non-ISO calendars for the `Intl.DateTimeFormat` `:calendar` tests.
       {:calendrical, "~> 2.6", only: :test},
       {:ex_doc, "~> 0.34", only: [:dev, :release], runtime: false},
