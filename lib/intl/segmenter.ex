@@ -22,6 +22,11 @@ defmodule Intl.Segmenter do
 
   import Intl.Helpers, only: [is_keyword_list: 1]
 
+  # `unicode_string` is an optional dependency. Word and sentence
+  # segmentation check that it is loaded before they call it, so the calls
+  # below are never reached without it, but this module is compiled there.
+  @compile {:no_warn_undefined, Unicode.String}
+
   @doc """
   Segments a string into a list of substrings.
 

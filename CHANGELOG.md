@@ -20,6 +20,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ### Fixed
 
+* The package compiles without warnings in an application that does not have the optional `unicode_string`, where `Intl.Segmenter` gave two for its calls to `Unicode.String`.
+
 * `Intl.supported_locales_of/1` no longer raises `KeyError` on Localize 1.12, which removes `LanguageTag.cldr_locale_id`.
 
 * `Intl.supported_locales_of/1` matches within `Localize.LanguageTag.default_distance/0`, so under a restricted `:supported_locales` a locale only the default locale would serve is not supported.
