@@ -26,10 +26,12 @@ defmodule IntlTest do
       assert "byte" in units
     end
 
-    test "lists base names; prefixed forms still format" do
+    # Localize before 1.14.0 lists base names only. Localize 1.14.0 also
+    # lists the prefixed and compound units CLDR names, such as "kilometer".
+    test "lists unit identifiers, not plurals; prefixed forms format" do
       {:ok, units} = Intl.supported_values_of(:unit)
 
-      refute "kilometer" in units
+      refute "kilometers" in units
 
       assert {:ok, _} =
                Intl.NumberFormat.format(1, locale: :en, style: :unit, unit: "kilometer")
