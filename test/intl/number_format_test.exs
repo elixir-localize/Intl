@@ -1,5 +1,8 @@
 defmodule Intl.NumberFormatTest do
   use ExUnit.Case
+
+  import ExUnit.CaptureLog
+
   doctest Intl.NumberFormat
 
   describe "format/2" do
@@ -146,6 +149,48 @@ defmodule Intl.NumberFormatTest do
 
       assert {:ok, "1.00"} =
                Intl.NumberFormat.format(1, locale: :en, minimum_significant_digits: 3)
+    end
+
+    test "significant digits apply to units" do
+      assert {:ok, "1,230 m"} =
+               Intl.NumberFormat.format(1234.5,
+                 locale: :en,
+                 style: :unit,
+                 unit: "meter",
+                 maximum_significant_digits: 3
+               )
+    end
+
+    test "significant digits reach Localize under the names it does not deprecate" do
+      styles = [
+        [style: :decimal],
+        [style: :percent],
+        [style: :currency, currency: :USD],
+        [style: :unit, unit: "meter"]
+      ]
+
+      for style <- styles,
+          digits <- [:minimum_significant_digits, :maximum_significant_digits],
+          function <- [:format, :format_to_parts, :format_range, :format_range_to_parts] do
+        options = [{:locale, :en}, {digits, 3} | style]
+
+        arguments =
+          if function in [:format, :format_to_parts] do
+            [1234.5, options]
+          else
+            [1234.5, 2345.6, options]
+          end
+
+        # Localize logs each deprecation once per VM, so clear the record.
+        Localize.WarnOnce.forget({Localize.Number.Format.Options, digits})
+
+        log =
+          capture_log(fn ->
+            assert {:ok, _result} = apply(Intl.NumberFormat, function, arguments)
+          end)
+
+        refute log =~ "deprecated", "#{function} with #{inspect(options)} logged: #{log}"
+      end
     end
 
     test "grouping can be disabled" do
@@ -377,6 +422,94 @@ defmodule Intl.NumberFormatTest do
       {:ok, string} = Intl.NumberFormat.format_range(100, 200, options)
 
       assert Enum.map_join(parts, & &1.value) == string
+    end
+  end
+
+  describe "unit style number options" do
+    # A unit's number is written as the same number is in the decimal style.
+    @unit_number_options [
+      [],
+      [minimum_integer_digits: 6],
+      [minimum_fraction_digits: 4],
+      [maximum_fraction_digits: 0],
+      [minimum_significant_digits: 9],
+      [maximum_significant_digits: 2],
+      [maximum_significant_digits: 2, minimum_fraction_digits: 4],
+      [
+        maximum_significant_digits: 2,
+        maximum_fraction_digits: 2,
+        rounding_priority: :more_precision
+      ],
+      [
+        maximum_significant_digits: 2,
+        maximum_fraction_digits: 2,
+        rounding_priority: :less_precision
+      ],
+      [rounding_increment: 5],
+      [rounding_mode: :down, maximum_fraction_digits: 1],
+      [minimum_fraction_digits: 2, trailing_zero_display: :strip_if_integer],
+      [numbering_system: :thai],
+      [sign_display: :always],
+      [use_grouping: :always],
+      [use_grouping: :auto],
+      [use_grouping: :min2],
+      [use_grouping: true],
+      [use_grouping: false]
+    ]
+
+    test "write the number as the decimal style does" do
+      for options <- @unit_number_options, number <- [1000, 1234.567, -12_345.678] do
+        decimal = [{:locale, :en} | options]
+        unit = [style: :unit, unit: "meter"] ++ decimal
+
+        {:ok, expected} = Intl.NumberFormat.format(number, decimal)
+        assert {:ok, expected <> " m"} == Intl.NumberFormat.format(number, unit)
+
+        {:ok, parts} = Intl.NumberFormat.format_to_parts(number, unit)
+        assert expected <> " m" == Enum.map_join(parts, & &1.value)
+      end
+    end
+
+    test "write the numbers of a range as the decimal style does" do
+      for options <- @unit_number_options do
+        decimal = [{:locale, :en} | options]
+        unit = [style: :unit, unit: "meter"] ++ decimal
+
+        {:ok, expected} = Intl.NumberFormat.format_range(1234.567, 2345.678, decimal)
+        assert {:ok, expected <> " m"} == Intl.NumberFormat.format_range(1234.567, 2345.678, unit)
+
+        {:ok, parts} = Intl.NumberFormat.format_range_to_parts(1234.567, 2345.678, unit)
+        assert expected <> " m" == Enum.map_join(parts, & &1.value)
+      end
+    end
+
+    test "fraction digits and grouping" do
+      options = [locale: :en, style: :unit, unit: "meter"]
+
+      assert {:ok, "1,235 m"} =
+               Intl.NumberFormat.format(1234.567, [{:maximum_fraction_digits, 0} | options])
+
+      assert {:ok, "1234.567 m"} =
+               Intl.NumberFormat.format(1234.567, [{:use_grouping, false} | options])
+    end
+
+    test "an invalid value is an error from every function" do
+      for invalid <- [
+            [use_grouping: :junk],
+            [use_grouping: nil],
+            [rounding_priority: "auto"],
+            [maximum_fraction_digits: -1],
+            [maximum_fraction_digits: "2"],
+            [rounding_increment: :junk],
+            [numbering_system: :junk]
+          ] do
+        options = [locale: :en, style: :unit, unit: "meter"] ++ invalid
+
+        assert {:error, _} = Intl.NumberFormat.format(1234.5, options)
+        assert {:error, _} = Intl.NumberFormat.format_to_parts(1234.5, options)
+        assert {:error, _} = Intl.NumberFormat.format_range(1234.5, 2345.6, options)
+        assert {:error, _} = Intl.NumberFormat.format_range_to_parts(1234.5, 2345.6, options)
+      end
     end
   end
 

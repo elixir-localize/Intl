@@ -10,6 +10,12 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 * Requires `localize ~> 1.17`, which puts a no-break space on each side of the en dash in currency and percent ranges: `Intl.NumberFormat.format_range/3` returns `"10%\u00A0–\u00A020%"` where it returned `"10%–20%"`.
 
+### Fixed
+
+* `Intl.NumberFormat`'s `:minimum_significant_digits` and `:maximum_significant_digits` no longer log a Localize deprecation warning, and will keep working in Localize 2.0.
+
+* `Intl.NumberFormat` honours the fraction-digit, `:rounding_increment`, `:numbering_system` and `:use_grouping` options with `style: :unit`, where it ignored them or, for `use_grouping: true` and `false`, returned an error.
+
 ## [v1.2.0] — 2026-12-07
 
 ### Breaking changes

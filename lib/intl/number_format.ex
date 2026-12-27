@@ -65,6 +65,7 @@ defmodule Intl.NumberFormat do
   * `:notation` is `:standard`, `:scientific`, `:engineering`,
     or `:compact`. When `:compact`, uses abbreviated number
     formatting (for example, "1.2K"). The default is `:standard`.
+    It has no effect when `:style` is `:unit`.
 
   * `:compact_display` is `:short` or `:long`. Only used when
     `:notation` is `:compact`. The default is `:short`. Compact
@@ -536,8 +537,9 @@ defmodule Intl.NumberFormat do
     {unit_display, options} = Keyword.pop(options, :unit_display, :short)
 
     if unit_name do
-      with {:ok, unit} <- new_unit(number, unit_name) do
-        Localize.Unit.to_string(unit, unit_options(options, unit_display))
+      with {:ok, unit} <- new_unit(number, unit_name),
+           {:ok, localize_options} <- translate_unit_options(options, unit_display) do
+        Localize.Unit.to_string(unit, localize_options)
       end
     else
       {:error, missing_unit_error()}
@@ -549,8 +551,9 @@ defmodule Intl.NumberFormat do
     {unit_display, options} = Keyword.pop(options, :unit_display, :short)
 
     if unit_name do
-      with {:ok, unit} <- new_unit(number, unit_name) do
-        Localize.Unit.to_parts(unit, unit_options(options, unit_display))
+      with {:ok, unit} <- new_unit(number, unit_name),
+           {:ok, localize_options} <- translate_unit_options(options, unit_display) do
+        Localize.Unit.to_parts(unit, localize_options)
       end
     else
       {:error, missing_unit_error()}
@@ -563,12 +566,9 @@ defmodule Intl.NumberFormat do
 
     if unit_name do
       with {:ok, unit_start} <- new_unit(number_start, unit_name),
-           {:ok, unit_end} <- new_unit(number_end, unit_name) do
-        Localize.Unit.to_range_parts(
-          unit_start,
-          unit_end,
-          unit_options(options, unit_display)
-        )
+           {:ok, unit_end} <- new_unit(number_end, unit_name),
+           {:ok, localize_options} <- translate_unit_options(options, unit_display) do
+        Localize.Unit.to_range_parts(unit_start, unit_end, localize_options)
       end
     else
       {:error, missing_unit_error()}
@@ -581,22 +581,42 @@ defmodule Intl.NumberFormat do
 
     if unit_name do
       with {:ok, unit_start} <- new_unit(number_start, unit_name),
-           {:ok, unit_end} <- new_unit(number_end, unit_name) do
-        Localize.Unit.to_range_string(
-          unit_start,
-          unit_end,
-          unit_options(options, unit_display)
-        )
+           {:ok, unit_end} <- new_unit(number_end, unit_name),
+           {:ok, localize_options} <- translate_unit_options(options, unit_display) do
+        Localize.Unit.to_range_string(unit_start, unit_end, localize_options)
       end
     else
       {:error, missing_unit_error()}
     end
   end
 
-  defp unit_options(options, unit_display) do
-    options
-    |> Keyword.put(:format, unit_display)
-    |> translate_significant_digits()
+  # `Localize.Unit` has its own `:use_grouping` option and takes no
+  # `:minimum_grouping_digits`, and its `:format` is the unit display.
+  defp translate_unit_options(options, unit_display) do
+    with {:ok, use_grouping} <- validate_option(options, :use_grouping, @use_groupings, :auto),
+         {:ok, rounding_priority} <-
+           validate_option(options, :rounding_priority, @rounding_priorities, :auto) do
+      localize_options =
+        options
+        |> translate_digit_options(rounding_priority)
+        |> Keyword.drop(@intl_only_options)
+        |> Keyword.put(:format, unit_display)
+        |> Keyword.put(:use_grouping, unit_grouping(use_grouping))
+
+      {:ok, localize_options}
+    end
+  end
+
+  defp unit_grouping(true) do
+    :always
+  end
+
+  defp unit_grouping(false) do
+    :never
+  end
+
+  defp unit_grouping(use_grouping) do
+    use_grouping
   end
 
   defp missing_unit_error do
@@ -642,12 +662,7 @@ defmodule Intl.NumberFormat do
         |> Keyword.put(:format, format)
         |> put_currency_symbol(style, currency_display)
         |> put_grouping(use_grouping)
-        |> apply_rounding_priority(rounding_priority)
-        |> translate_option(:minimum_fraction_digits, :min_fractional_digits)
-        |> translate_option(:maximum_fraction_digits, :max_fractional_digits)
-        |> translate_significant_digits()
-        |> translate_option(:rounding_increment, :round_nearest)
-        |> translate_option(:numbering_system, :number_system)
+        |> translate_digit_options(rounding_priority)
         |> Keyword.drop(@intl_only_options)
 
       {:ok, localize_options}
@@ -797,11 +812,16 @@ defmodule Intl.NumberFormat do
     Keyword.put_new(options, :minimum_grouping_digits, @grouping_disabled)
   end
 
-  # Localize deprecates the ECMA-402 spellings of these two options.
-  defp translate_significant_digits(options) do
+  # The options about digits, which every style takes.
+  defp translate_digit_options(options, rounding_priority) do
     options
+    |> apply_rounding_priority(rounding_priority)
+    |> translate_option(:minimum_fraction_digits, :min_fractional_digits)
+    |> translate_option(:maximum_fraction_digits, :max_fractional_digits)
     |> translate_option(:minimum_significant_digits, :min_significant_digits)
     |> translate_option(:maximum_significant_digits, :max_significant_digits)
+    |> translate_option(:rounding_increment, :round_nearest)
+    |> translate_option(:numbering_system, :number_system)
   end
 
   defp translate_option(options, from_key, to_key) do
