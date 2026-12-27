@@ -285,7 +285,7 @@ defmodule Intl.Segmenter do
       {:error,
        RuntimeError.exception(
          "The :unicode_string dependency is required for #{inspect(break_type)} segmentation. " <>
-           "Add {:unicode_string, \"~> 2.4.3\"} to your mix.exs dependencies."
+           "Add {:unicode_string, \"~> 2.4 and >= 2.4.3\"} to your mix.exs dependencies."
        )}
     end
   end

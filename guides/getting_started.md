@@ -17,7 +17,7 @@ end
 Word and sentence segmentation require the optional `unicode_string` dependency:
 
 ```elixir
-{:unicode_string, "~> 2.4.3"}
+{:unicode_string, "~> 2.4 and >= 2.4.3"}
 ```
 
 ## Locale data

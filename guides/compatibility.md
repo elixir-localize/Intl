@@ -37,14 +37,14 @@ Return values use Elixir's `{:ok, result}` / `{:error, reason}` convention. Bang
 | `currency` | `:currency` | Pass-through |
 | `unit` | `:unit` | Unit identifier string |
 | `unitDisplay` | `:unit_display` | `:long`, `:short`, `:narrow` |
-| `notation` | `:notation` | `:standard`, `:scientific`, `:engineering`, or `:compact` |
+| `notation` | `:notation` | `:standard`, `:scientific`, `:engineering`, or `:compact`. Has no effect with `style: :unit` (see below). |
 | `compactDisplay` | `:compact_display` | `:short` or `:long`. Compact currency always uses the short form (CLDR defines no long compact currency format). |
 | `minimumFractionDigits` | `:minimum_fraction_digits` | Mapped to `:min_fractional_digits` in Localize |
 | `maximumFractionDigits` | `:maximum_fraction_digits` | Mapped to `:max_fractional_digits` in Localize |
 | `minimumIntegerDigits` | `:minimum_integer_digits` | Pass-through; integer in `1..21` |
-| `minimumSignificantDigits` | `:minimum_significant_digits` | Pass-through; integer in `1..21` |
-| `maximumSignificantDigits` | `:maximum_significant_digits` | Pass-through; integer in `1..21` |
-| `useGrouping` | `:use_grouping` | `:always`, `:auto`, `:min2`, `true`, `false`. Mapped to Localize `:minimum_grouping_digits`. |
+| `minimumSignificantDigits` | `:minimum_significant_digits` | Mapped to `:min_significant_digits` in Localize; integer in `1..21` |
+| `maximumSignificantDigits` | `:maximum_significant_digits` | Mapped to `:max_significant_digits` in Localize; integer in `1..21` |
+| `useGrouping` | `:use_grouping` | `:always`, `:auto`, `:min2`, `true`, `false`. Mapped to Localize `:minimum_grouping_digits`, or to its `:use_grouping` with `style: :unit`. |
 | `signDisplay` | `:sign_display` | `:auto`, `:always`, `:except_zero`, `:negative`, `:never`. Pass-through to Localize. |
 | `currencyDisplay` | `:currency_display` | `:symbol`, `:narrow_symbol`, `:code`, `:name`. `:name` renders via the Localize `:currency_long` format with the currency's fraction digits applied ("1,234.50 US dollars"), matching JS. |
 | `currencySign` | `:currency_sign` | `:standard` or `:accounting`. `:accounting` maps to the Localize `:accounting` format. |
@@ -57,6 +57,8 @@ Return values use Elixir's `{:ok, result}` / `{:error, reason}` convention. Bang
 With the default `rounding_priority: :auto`, a significant-digit bound causes the fraction-digit bounds to be ignored entirely, per ECMA-402.
 
 Compact notation applies the ECMA-402 default precision of at most two significant digits on the mantissa, matching JS (`1234` formats as "1.2K").
+
+With `style: :unit`, `:notation` and `:compact_display` have no effect: `Localize.Unit` always writes the number in standard notation. JS formats 1234 meters with `notation: "compact"` as "1.2K m"; `Intl` returns "1,234 m".
 
 ## Intl.DateTimeFormat
 
@@ -240,7 +242,7 @@ Duration parts are joined with the CLDR unit list pattern matching the format wi
 
 * `:word_like?` mirrors the JS `isWordLike`: a boolean for `:word` granularity and `nil` otherwise. `:index` is the byte offset of the segment in the input, where JS uses UTF-16 code-unit indexes.
 
-* The `:word` and `:sentence` granularity require the optional `unicode_string` (`~> 2.4.3`) dependency. If not installed, these return `{:error, reason}`.
+* The `:word` and `:sentence` granularity require the optional `unicode_string` (`~> 2.4 and >= 2.4.3`) dependency. If not installed, these return `{:error, reason}`.
 
 ## Features not supported across all modules
 

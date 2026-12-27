@@ -1,6 +1,10 @@
 # TODO
 
-Remaining conformance gaps against the JS Intl API, tracked in the [compatibility guide](https://hexdocs.pm/intl/compatibility.html). Every upstream-blocked gap is closed; what remains is Intl-side only.
+Remaining conformance gaps against the JS Intl API, tracked in the [compatibility guide](https://hexdocs.pm/intl/compatibility.html). One gap is blocked upstream; the rest are Intl-side only.
+
+## Blocked
+
+* [ ] **`notation` with `style: :unit`** — `Intl.NumberFormat` ignores `:notation` and `:compact_display` for units, where JS gives "1.2K m". Blocked on `Localize.Unit` writing compact, scientific and engineering numbers.
 
 ## Deferred
 
