@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.3.0] — Unreleased
+
+### Changed
+
+* Requires `localize ~> 1.17`, which puts a no-break space on each side of the en dash in currency and percent ranges: `Intl.NumberFormat.format_range/3` returns `"10%\u00A0–\u00A020%"` where it returned `"10%–20%"`.
+
 ## [v1.2.0] — 2026-12-07
 
 ### Breaking changes

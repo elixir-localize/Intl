@@ -400,7 +400,7 @@ defmodule Intl.NumberFormatTest do
     end
 
     test "currency range" do
-      assert {:ok, "$100.00–$200.00"} =
+      assert {:ok, "$100.00\u00A0–\u00A0$200.00"} =
                Intl.NumberFormat.format_range(100, 200,
                  locale: :en,
                  style: :currency,
@@ -409,7 +409,7 @@ defmodule Intl.NumberFormatTest do
     end
 
     test "percent range" do
-      assert {:ok, "10%–20%"} =
+      assert {:ok, "10%\u00A0–\u00A020%"} =
                Intl.NumberFormat.format_range(0.1, 0.2, locale: :en, style: :percent)
     end
 

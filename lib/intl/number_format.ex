@@ -255,7 +255,7 @@ defmodule Intl.NumberFormat do
       {:ok, "100–200"}
 
       iex> Intl.NumberFormat.format_range(100, 200, locale: :en, style: :currency, currency: :USD)
-      {:ok, "$100.00–$200.00"}
+      {:ok, "$100.00\\u00A0–\\u00A0$200.00"}
 
   """
   @spec format_range(number(), number(), Keyword.t()) ::
@@ -537,7 +537,7 @@ defmodule Intl.NumberFormat do
 
     if unit_name do
       with {:ok, unit} <- new_unit(number, unit_name) do
-        Localize.Unit.to_string(unit, Keyword.put(options, :format, unit_display))
+        Localize.Unit.to_string(unit, unit_options(options, unit_display))
       end
     else
       {:error, missing_unit_error()}
@@ -550,7 +550,7 @@ defmodule Intl.NumberFormat do
 
     if unit_name do
       with {:ok, unit} <- new_unit(number, unit_name) do
-        Localize.Unit.to_parts(unit, Keyword.put(options, :format, unit_display))
+        Localize.Unit.to_parts(unit, unit_options(options, unit_display))
       end
     else
       {:error, missing_unit_error()}
@@ -567,7 +567,7 @@ defmodule Intl.NumberFormat do
         Localize.Unit.to_range_parts(
           unit_start,
           unit_end,
-          Keyword.put(options, :format, unit_display)
+          unit_options(options, unit_display)
         )
       end
     else
@@ -585,12 +585,18 @@ defmodule Intl.NumberFormat do
         Localize.Unit.to_range_string(
           unit_start,
           unit_end,
-          Keyword.put(options, :format, unit_display)
+          unit_options(options, unit_display)
         )
       end
     else
       {:error, missing_unit_error()}
     end
+  end
+
+  defp unit_options(options, unit_display) do
+    options
+    |> Keyword.put(:format, unit_display)
+    |> translate_significant_digits()
   end
 
   defp missing_unit_error do
@@ -639,6 +645,7 @@ defmodule Intl.NumberFormat do
         |> apply_rounding_priority(rounding_priority)
         |> translate_option(:minimum_fraction_digits, :min_fractional_digits)
         |> translate_option(:maximum_fraction_digits, :max_fractional_digits)
+        |> translate_significant_digits()
         |> translate_option(:rounding_increment, :round_nearest)
         |> translate_option(:numbering_system, :number_system)
         |> Keyword.drop(@intl_only_options)
@@ -788,6 +795,13 @@ defmodule Intl.NumberFormat do
 
   defp put_grouping(options, false) do
     Keyword.put_new(options, :minimum_grouping_digits, @grouping_disabled)
+  end
+
+  # Localize deprecates the ECMA-402 spellings of these two options.
+  defp translate_significant_digits(options) do
+    options
+    |> translate_option(:minimum_significant_digits, :min_significant_digits)
+    |> translate_option(:maximum_significant_digits, :max_significant_digits)
   end
 
   defp translate_option(options, from_key, to_key) do
