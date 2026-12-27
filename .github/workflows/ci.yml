@@ -48,15 +48,15 @@ jobs:
           - elixir: "1.19.7-otp-27"
             otp: "27.3.4.21"
           - elixir: "1.19.7-otp-28"
-            otp: "28.5.0.10"
+            otp: "28.5.0.11"
 
           # Elixir 1.20 — supports OTP 27–29
           - elixir: "1.20.5-otp-27"
             otp: "27.3.4.21"
           - elixir: "1.20.5-otp-28"
-            otp: "28.5.0.10"
+            otp: "28.5.0.11"
           - elixir: "1.20.5-otp-29"
-            otp: "29.2"
+            otp: "29.2.1"
             lint: true
 
     steps:
@@ -147,7 +147,7 @@ jobs:
         uses: erlef/setup-beam@v1
         with:
           elixir-version: "1.20.5-otp-29"
-          otp-version: "29.2"
+          otp-version: "29.2.1"
 
       - name: Resolve dependencies afresh
         run: |

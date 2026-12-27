@@ -18,7 +18,7 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Unit formatting | `Intl.NumberFormat` (style: "unit") | `Localize.Unit.to_string/2` |
 | Scientific notation | `Intl.NumberFormat` (notation: "scientific") | `Localize.Number.to_string/2` (format: :scientific) |
 | Compact notation ("1.2K") | `Intl.NumberFormat` (notation: "compact") | `Localize.Number.to_string/2` (format: :decimal_short / :decimal_long) |
-| Format to parts | `formatToParts()` | Not available |
+| Format to parts | `formatToParts()` | `Localize.Number.to_parts/2`, `Localize.Unit.to_parts/2` |
 | Range formatting | `formatRange()` | `Localize.Number.to_range_string/3` |
 | Number parsing | Not available | `Localize.Number.Parser.parse/2` |
 | Number scanning in text | Not available | `Localize.Number.Parser.scan/2` |
@@ -35,7 +35,7 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Date formatting | `Intl.DateTimeFormat` | `Localize.Date.to_string/2` |
 | Time formatting | `Intl.DateTimeFormat` | `Localize.Time.to_string/2` |
 | DateTime formatting | `Intl.DateTimeFormat` | `Localize.DateTime.to_string/2` |
-| Format to parts | `formatToParts()` | Not available |
+| Format to parts | `formatToParts()` | `to_parts/2` in `Localize.Date`, `Localize.Time` and `Localize.DateTime` |
 | Date/time range formatting | `formatRange()` | `Localize.Interval.to_string/3` |
 | Partial date formatting (year+month only, etc.) | Not directly | `Localize.Date.to_string/2` with partial maps |
 | Custom CLDR skeletons | Via component options | Direct skeleton atoms or strings |
@@ -52,19 +52,19 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Capability | JS Intl | Localize |
 |---|---|---|
 | Duration formatting (unit names) | `Intl.DurationFormat` | `Localize.Duration.to_string/2` |
-| Duration formatting (numeric, "37:48:12") | Not available | `Localize.Duration.to_time_string/2` |
+| Duration formatting (numeric, "37:48:12") | `Intl.DurationFormat` (style: "digital") | `Localize.Duration.to_time_string/2` |
 | Duration calculation between dates | Not available | `Localize.Duration.new/2` |
 | Duration from seconds | Not available | `Localize.Duration.new_from_seconds/1` |
-| Format to parts | `formatToParts()` | Not available |
+| Format to parts | `formatToParts()` | `Localize.Duration.to_parts/2` |
 
 ### List formatting
 
 | Capability | JS Intl | Localize |
 |---|---|---|
-| Conjunction lists ("a, b, and c") | `Intl.ListFormat` (type: "conjunction") | `Localize.List.to_string/2` (format: :standard) |
-| Disjunction lists ("a, b, or c") | `Intl.ListFormat` (type: "disjunction") | `Localize.List.to_string/2` (format: :or) |
-| Unit lists ("a, b, c") | `Intl.ListFormat` (type: "unit") | `Localize.List.to_string/2` (format: :unit) |
-| Format to parts | `formatToParts()` | Not available |
+| Conjunction lists ("a, b, and c") | `Intl.ListFormat` (type: "conjunction") | `Localize.List.to_string/2` (list_style: :standard) |
+| Disjunction lists ("a, b, or c") | `Intl.ListFormat` (type: "disjunction") | `Localize.List.to_string/2` (list_style: :or) |
+| Unit lists ("a, b, c") | `Intl.ListFormat` (type: "unit") | `Localize.List.to_string/2` (list_style: :unit) |
+| Format to parts | `formatToParts()` | `Localize.List.to_parts/2` |
 | Intersperse (for safe HTML) | Not available | `Localize.List.intersperse/2` |
 
 ### Display names
@@ -78,7 +78,7 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Calendar type names | `Intl.DisplayNames` (type: "calendar") | `Localize.Calendar.display_name(:calendar, ...)` |
 | Date-time field names | `Intl.DisplayNames` (type: "dateTimeField") | `Localize.Calendar.display_name(:date_time_field, ...)` |
 | Locale display names ("English (United States)") | Not available | `Localize.Locale.LocaleDisplay.display_name/2` |
-| Subdivision names | Not available | `Localize.Territory.subdivision_name/2` |
+| Subdivision names | Not available | `Localize.Territory.Subdivision.display_name/2` |
 | Territory translation (name in one locale to another) | Not available | `Localize.Territory.translate_territory/3` |
 | Reverse lookup (name to territory code) | Not available | `Localize.Territory.to_territory_code/2` |
 
@@ -88,7 +88,7 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 |---|---|---|
 | Cardinal plural category | `Intl.PluralRules` (type: "cardinal") | `Localize.Number.PluralRule.plural_type/2` (type: :cardinal) |
 | Ordinal plural category | `Intl.PluralRules` (type: "ordinal") | `Localize.Number.PluralRule.plural_type/2` (type: :ordinal) |
-| Range plural category | `selectRange()` | Not available |
+| Range plural category | `selectRange()` | `Localize.Number.PluralRule.Range.plural_rule/3` |
 
 ### Collation (string comparison and sorting)
 
@@ -141,7 +141,7 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Currency formatting | `Intl.NumberFormat` (style: "currency") | `Localize.Number.to_string/2` (format: :currency) |
 | Currency display name | `Intl.DisplayNames` (type: "currency") | `Localize.Currency.display_name/2` |
 | Currency validation | Not available | `Localize.Currency.known_currency_code?/1` |
-| Custom currency creation | Not available | `Localize.Currency.new/2` |
+| Custom currencies | Not available | A `Localize.Currency` struct as the `:currency` option |
 | Currencies for a locale | Not available | `Localize.Currency.currencies_for_locale/1` |
 | Currency code from territory | Not available | `Localize.Territory.to_currency_code/1` |
 
@@ -153,7 +153,7 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Territory hierarchy (parent/children/contains?) | Not available | `Localize.Territory.parent/1`, `children/1`, `contains?/2` |
 | Territory info (GDP, population, etc.) | Not available | `Localize.Territory.info/1` |
 | Unicode flag emoji | Not available | `Localize.Territory.unicode_flag/1` |
-| Country codes list | Not available | `Localize.Territory.country_codes/0` |
+| Country codes list | Not available | `Localize.Territory.individual_territories/0` |
 
 ### Locale management
 
@@ -163,9 +163,9 @@ JavaScript Intl provides a focused set of formatting and comparison APIs for use
 | Supported values discovery | `Intl.supportedValuesOf()` | Various `known_*` functions |
 | BCP 47 language tag parsing | `Intl.Locale` constructor | `Localize.LanguageTag.parse/1` |
 | Process-level locale | Not applicable (browser locale) | `Localize.get_locale/0`, `put_locale/1`, `with_locale/2` |
-| Locale matching / distance | Not available | `Localize.Locale.DistanceTrie` |
+| Locale matching / distance | Not available | `Localize.LanguageTag.best_match/3`, `match_distance/2` |
 | Locale display name ("English (United States)") | Not available | `Localize.Locale.LocaleDisplay.display_name/2` |
-| Likely subtags | Not available | Supported via CLDR data |
+| Likely subtags | `Intl.Locale` `maximize()` and `minimize()` | `Localize.LanguageTag.add_likely_subtags/1`, `remove_likely_subtags/2` |
 
 ### Text utilities
 
@@ -206,9 +206,9 @@ Three capabilities listed here in earlier releases are no longer JS-only:
 
 * **Locale display names** — `Localize.Locale.LocaleDisplay.display_name/2` produces human-readable locale descriptions like "English (United States)" or "français (France)". JS Intl has no equivalent.
 
-* **Subdivision names** — `Localize.Territory.subdivision_name/2` provides localized names for country subdivisions (states, provinces, regions). JS Intl does not support subdivisions.
+* **Subdivision names** — `Localize.Territory.Subdivision.display_name/2` provides localized names for country subdivisions (states, provinces, regions). JS Intl does not support subdivisions.
 
-* **Custom currencies** — `Localize.Currency.new/2` allows defining private-use currency codes for applications that need currencies not in ISO 4217.
+* **Custom currencies** — the `:currency` option of `Localize.Number.to_string/2` takes a `Localize.Currency` struct, for applications that need currencies not in ISO 4217.
 
 * **Gettext integration** — `Localize.Gettext.Interpolation` provides a Gettext interpolation backend that uses CLDR formatting for interpolated values.
 

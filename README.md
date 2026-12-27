@@ -31,7 +31,7 @@ Add `intl` to your list of dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:intl, "~> 1.2"}
+    {:intl, "~> 1.3"}
   ]
 end
 ```
@@ -284,4 +284,4 @@ Full API documentation is available on [HexDocs](https://hexdocs.pm/intl).
 
 ## License
 
-Intl is released under the Apache License 2.0; see [LICENSE.md](https://github.com/elixir-localize/intl/blob/v1.2.0/LICENSE.md).
+Intl is released under the Apache License 2.0; see [LICENSE.md](https://github.com/elixir-localize/intl/blob/v1.3.0/LICENSE.md).
