@@ -20,9 +20,7 @@ An Elixir interface to internationalization functions modelled on the [JavaScrip
 
 ## Supported Elixir and OTP versions
 
-Intl requires **Elixir 1.17+** and **Erlang/OTP 26+**.
-
-On OTP 26, also add `{:json_polyfill, "~> 0.2 or ~> 1.0"}` to your dependencies. It provides the OTP 27+ `:json` module that Localize uses. OTP 27 and later need no extra dependency.
+Intl requires **Elixir 1.17+** and **Erlang/OTP 27+**.
 
 ## Installation
 

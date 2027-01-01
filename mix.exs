@@ -114,19 +114,6 @@ defmodule Intl.MixProject do
       {:ex_doc, "~> 0.34", only: [:dev, :release], runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false}
-    ] ++ maybe_json_polyfill()
-  end
-
-  # json_polyfill (the EEP 68 :json module for OTP 26) is for this
-  # project's own dev, test and CI on OTP 26, where Localize needs it.
-  # An `only:` dependency never enters the hex package requirements, so
-  # the package does not depend on the OTP release it was published
-  # from. OTP 26 consumers add it to their own deps (see the README).
-  defp maybe_json_polyfill do
-    if Code.ensure_loaded?(:json) do
-      []
-    else
-      [{:json_polyfill, "~> 0.2 or ~> 1.0", only: [:dev, :test]}]
-    end
+    ]
   end
 end
